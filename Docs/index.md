@@ -53,4 +53,4 @@ default.
 stellar modules build Stellar.JobSystem --tests
 ```
 
-See [the README](../README.md) for the layout of the module.
+See [the README](https://github.com/QuantumDevTeam/Stellar.JobSystem#readme) for the layout of the module.

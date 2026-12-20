@@ -20,9 +20,7 @@ namespace
         return STELLAR_RESULT_OK;
     }
 
-    void STELLAR_CALL Shutdown()
-    {
-    }
+    void STELLAR_CALL Shutdown() {}
 
     constexpr StellarModuleInfo kInfo = {
         .structSize = sizeof(StellarModuleInfo),

@@ -75,7 +75,7 @@ internal sealed class TestSystem
         {
             lock (_ended)
             {
-                return _ended.ToArray();
+                return [.. _ended];
             }
         }
     }

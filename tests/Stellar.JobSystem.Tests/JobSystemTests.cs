@@ -60,7 +60,7 @@ public sealed class JobSystemTests
         test.Scheduler.Schedule([a, b, c, d]);
         test.WaitAll();
 
-        string[] ran = order.ToArray();
+        string[] ran = [.. order];
         ran.Should().HaveCount(4);
         ran.First().Should().Be("a");
         ran.Last().Should().Be("d");
@@ -87,7 +87,7 @@ public sealed class JobSystemTests
     {
         // No threads: the waiting thread takes the jobs one by one, in the order of the queue
         using var test = new TestSystem();
-        List<int> order = new();
+        List<int> order = [];
         foreach (int priority in new[] { 1, 5, 3, 5 })
             test.Scheduler.Schedule(new Job(_ => order.Add(priority)) { Priority = priority });
 

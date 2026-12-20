@@ -105,4 +105,47 @@ public sealed class QueueAndPoolTests
         thread.Join(TimeSpan.FromSeconds(TestSystem.Timeout)).Should().BeTrue();
         ranOn.Should().Be(runner);
     }
+
+    [Fact]
+    public void AWaitingThread_DoesNotRunTheJobBehind()
+    {
+        using var test = new TestSystem();
+        bool ran = false;
+
+        var quick = new Job((_) => { });
+        var behind = new Job((_) => { ran = true; });
+
+        test.Scheduler.Schedule([quick, behind]);
+
+        test.Scheduler.WaitFor(quick.UID, TestSystem.Timeout).Should().BeTrue();
+        ran.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ALongJob_DoesNotHoldTheJobBehindIt()
+    {
+        using ManualResetEventSlim started = new();
+        using ManualResetEventSlim release = new();
+        using TestSystem test = new();
+
+        var quick = new Job((_) => { });
+        var slow = new Job((_) =>
+        {
+            started.Set();
+            release.Wait();
+        });
+
+        test.Scheduler.Schedule([slow, quick]);
+        test.System.Pool.Start(2);
+
+        try
+        {
+            started.Wait(TimeSpan.FromSeconds(TestSystem.Timeout)).Should().BeTrue();
+            test.Scheduler.WaitFor(quick.UID, 1).Should().BeTrue();
+        }
+        finally
+        {
+            release.Set();
+        }
+    }
 }

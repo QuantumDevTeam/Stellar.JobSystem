@@ -25,9 +25,9 @@ namespace Stellar::Native::JobSystem::Queue
         /// @brief Takes a job out, if it is here.
         void Remove(Link<Planning::JobRecord> record);
 
-        /// @brief Takes up to @p batch pieces into @p pieces (cleared first). A big job gives each of @p threads its
-        /// share, so one thread never takes it all.
-        /// @return Whether a piece was taken.
+        /// @brief Takes up to @p batch pieces of the first job into @p pieces (cleared first): never of two jobs,
+        /// so a long one does not hold the next. A big job gives each of @p threads its share,
+        /// so one thread never takes it all.
         bool TakeBatch(Link<std::vector<Piece>> pieces, uint32_t batch, uint32_t threads);
 
         /// @brief Returns the first job, by priority, that @p which accepts; null when there is none.

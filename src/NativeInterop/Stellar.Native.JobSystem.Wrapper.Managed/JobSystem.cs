@@ -147,22 +147,13 @@ public sealed unsafe class JobSystem
         }
         catch (ObjectDisposedException)
         {
-            // Bridge already disposed; nothing to cancel
-        }
-
-        try
-        {
-            Scheduler.StopAndDrain();
-        }
-        catch (ObjectDisposedException)
-        {
             // System already closed; the scheduler is a stale wrapper
         }
         catch (TimeoutException ex)
         {
-            // Workers didn't stop in time. Destroy the native part anyway to avoid a leak;
-            // stale pieces may leak native memory, but the process is shutting down.
+            // A thread is still inside Run: freeing the native part under it would crash, so it is left to the process.
             _failures.ReportHandler(ex);
+            return;
         }
 
         nint native = _system.Close();

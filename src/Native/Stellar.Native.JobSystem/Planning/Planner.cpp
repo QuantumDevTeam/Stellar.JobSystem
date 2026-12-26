@@ -14,13 +14,14 @@ namespace Stellar::Native::JobSystem::Planning
 
     Planner::Planner(
         Link<const System::JobSystemOptions> options
-    ) : _batch(options.Batch == 0
-                   ? System::JobSystemOptions::DefaultBatch
-                   : options.Batch),
-        _history(options.History == 0
-                     ? System::JobSystemOptions::DefaultHistory
-                     : options.History),
-        _graph(_history, _ready) {}
+    )
+        : _batch(options.Batch == 0
+                     ? System::JobSystemOptions::DefaultBatch
+                     : options.Batch),
+          _history(options.History == 0
+                       ? System::JobSystemOptions::DefaultHistory
+                       : options.History),
+          _graph(_history, _ready) {}
 
     Planner::~Planner()
     {
@@ -228,35 +229,35 @@ namespace Stellar::Native::JobSystem::Planning
     bool Planner::WaitForAll(double seconds)
     {
         return WaitUntil([this]
-        {
-            return _graph.GetPendingCount() == 0 && _notifying == 0;
-        }, [this](Link<std::vector<Queue::Piece>> pieces)
-        {
-            return _ready.TakeBatch(pieces, _batch, std::max<uint32_t>(1, _working));
-        }, seconds);
+                         {
+                             return _graph.GetPendingCount() == 0 && _notifying == 0;
+                         }, [this](Link<std::vector<Queue::Piece>> pieces)
+                         {
+                             return _ready.TakeBatch(pieces, _batch, std::max<uint32_t>(1, _working));
+                         }, seconds);
     }
 
     bool Planner::WaitFor(Link<const StellarUid> key, double seconds)
     {
         return WaitUntil([this, &key]
-        {
-            return !_graph.Find(key) && _notifying == 0;
-        }, [this](Link<std::vector<Queue::Piece>> pieces)
-        {
-            return _ready.TakeBatch(pieces, _batch, std::max<uint32_t>(1, _working));
-        }, seconds);
+                         {
+                             return !_graph.Find(key) && _notifying == 0;
+                         }, [this](Link<std::vector<Queue::Piece>> pieces)
+                         {
+                             return _ready.TakeBatch(pieces, _batch, std::max<uint32_t>(1, _working));
+                         }, seconds);
     }
 
     bool Planner::WaitForOnly(Link<const StellarUid> key, double seconds)
     {
         return WaitUntil([this, &key]
-        {
-            return !_graph.Find(key) && _notifying == 0;
-        }, [this, &key](Link<std::vector<Queue::Piece>> pieces)
-        {
-            const Ptr<JobRecord> work = _graph.FindWorkFor(key);
-            return work && _ready.TakeBatchOf(*work, pieces, _batch, std::max<uint32_t>(1, _working));
-        }, seconds);
+                         {
+                             return !_graph.Find(key) && _notifying == 0;
+                         }, [this, &key](Link<std::vector<Queue::Piece>> pieces)
+                         {
+                             const Ptr<JobRecord> work = _graph.FindWorkFor(key);
+                             return work && _ready.TakeBatchOf(*work, pieces, _batch, std::max<uint32_t>(1, _working));
+                         }, seconds);
     }
 
     void Planner::RequestCancel() noexcept

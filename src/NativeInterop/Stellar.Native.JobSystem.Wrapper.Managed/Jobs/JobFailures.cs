@@ -42,8 +42,14 @@ internal sealed class JobFailures
         {
             if (state.Status == JobStatus.Failed)
             {
-                if (state.Exception is { } exception) Catcher.Report(exception, $"job {state.Job}");
-                else Catcher.Report(state.Describe());
+                if (state.Exception is { } exception)
+                {
+                    Catcher.Report(exception, $"job {state.Job}");
+                }
+                else
+                {
+                    Catcher.Report(state.Describe());
+                }
             }
             else if (state.Status == JobStatus.Cancelled && (state.CancelReasons & Unwanted) != 0)
             {

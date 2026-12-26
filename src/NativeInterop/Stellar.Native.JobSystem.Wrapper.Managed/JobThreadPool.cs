@@ -60,7 +60,11 @@ public sealed unsafe class JobThreadPool
     /// </remarks>
     public void Stop(bool waitForTasks = true)
     {
-        if (!waitForTasks) _bridge.CancelRunning();
+        if (!waitForTasks)
+        {
+            _bridge.CancelRunning();
+        }
+
         Exports.Check(Exports.stellar_jobsystem_pool_stop(Handle, waitForTasks ? 1 : 0));
     }
 
@@ -69,9 +73,16 @@ public sealed unsafe class JobThreadPool
     public void Resize(int newThreadCount, bool waitForTasks = true)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(newThreadCount);
-        if (newThreadCount == ThreadCount) return;
+        if (newThreadCount == ThreadCount)
+        {
+            return;
+        }
 
-        if (!waitForTasks) _bridge.CancelRunning();
+        if (!waitForTasks)
+        {
+            _bridge.CancelRunning();
+        }
+
         _bridge.RenewCancellation();
         Exports.Check(Exports.stellar_jobsystem_pool_resize(Handle, (uint)newThreadCount, waitForTasks ? 1 : 0));
     }

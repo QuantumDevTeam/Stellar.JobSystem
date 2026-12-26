@@ -65,7 +65,9 @@ public sealed unsafe class JobScheduler
     {
         ArgumentNullException.ThrowIfNull(jobs);
         foreach (IJob job in jobs)
+        {
             Schedule(job);
+        }
     }
 
     /// <inheritdoc />
@@ -95,7 +97,7 @@ public sealed unsafe class JobScheduler
 
         // Nobody awaits a long-running task; log faults so a crash in Run isn't silent.
         _ = task.ContinueWith(
-            t => System.Diagnostics.Trace.TraceError("The scheduler stopped: {0}", t.Exception),
+            t => Trace.TraceError("The scheduler stopped: {0}", t.Exception),
             CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
@@ -149,7 +151,10 @@ public sealed unsafe class JobScheduler
         while (_bridge.Deadlines.TryFind(phase, out Identifier job))
         {
             double left = maxTime - Stopwatch.GetElapsedTime(start).TotalSeconds;
-            if (!WaitForOnly(job, Math.Max(0, left))) return false;
+            if (!WaitForOnly(job, Math.Max(0, left)))
+            {
+                return false;
+            }
 
             // Forgotten when it ended already; a second time costs nothing and never loops
             _bridge.Deadlines.Remove(job);
@@ -181,6 +186,8 @@ public sealed unsafe class JobScheduler
         Stop();
         int self = ReferenceEquals(t_running?.Last(), this) ? 1 : 0;
         if (!SpinWait.SpinUntil(() => Volatile.Read(ref _runners) <= self, TimeSpan.FromSeconds(30)))
+        {
             throw new TimeoutException("A problem in stopping the scheduler. Any job(s) can't be stopped.");
+        }
     }
 }

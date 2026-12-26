@@ -49,8 +49,7 @@ public sealed unsafe class JobSystem
     /// <exception cref="NativeCoreException">The native part could not create it.</exception>
     public JobSystem(
         int batch = 0, int history = 0, IEngineInstance? engine = null, IFailureSystem? failures = null,
-        JobDeadline deadline = JobDeadline.None
-    )
+        JobDeadline deadline = JobDeadline.None)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(batch);
         ArgumentOutOfRangeException.ThrowIfNegative(history);
@@ -125,8 +124,13 @@ public sealed unsafe class JobSystem
     {
         _failures.Report(state);
 
-        if (Ended is not { } ended) return;
+        if (Ended is not { } ended)
+        {
+            return;
+        }
+
         foreach (Action<JobState> handler in ended.GetInvocationList().Cast<Action<JobState>>())
+        {
             try
             {
                 handler(state);
@@ -135,6 +139,7 @@ public sealed unsafe class JobSystem
             {
                 _failures.ReportHandler(exception);
             }
+        }
     }
 
     /// <summary>
@@ -143,7 +148,10 @@ public sealed unsafe class JobSystem
     /// </summary>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
 
         try
         {
@@ -165,7 +173,9 @@ public sealed unsafe class JobSystem
         {
             // The parts refuse calls from here on
             if (native != 0)
+            {
                 Exports.Check(Exports.stellar_jobsystem_destroy(native));
+            }
         }
         finally
         {

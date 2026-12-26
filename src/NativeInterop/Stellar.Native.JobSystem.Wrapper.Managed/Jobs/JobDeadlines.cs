@@ -38,11 +38,18 @@ internal sealed class JobDeadlines(JobDeadline fallback)
     public bool Add(IJob job)
     {
         JobDeadline deadline = job.Deadline == JobDeadline.Default ? fallback : job.Deadline;
-        if (deadline is JobDeadline.None or JobDeadline.Default) return false;
+        if (deadline is JobDeadline.None or JobDeadline.Default)
+        {
+            return false;
+        }
 
         lock (_gate)
         {
-            if (!_jobs.TryAdd(job.UID, deadline)) return false;
+            if (!_jobs.TryAdd(job.UID, deadline))
+            {
+                return false;
+            }
+
             _count = _jobs.Count;
             return true;
         }
@@ -53,7 +60,10 @@ internal sealed class JobDeadlines(JobDeadline fallback)
     /// </summary>
     public void Remove(Identifier job)
     {
-        if (_count == 0) return;
+        if (_count == 0)
+        {
+            return;
+        }
 
         lock (_gate)
         {
@@ -68,14 +78,21 @@ internal sealed class JobDeadlines(JobDeadline fallback)
     public bool TryFind(FramePhase phase, out Identifier job)
     {
         job = default;
-        if (_count == 0) return false;
+        if (_count == 0)
+        {
+            return false;
+        }
 
         JobDeadline before = Of(phase);
         lock (_gate)
         {
             foreach ((Identifier id, JobDeadline deadline) in _jobs)
             {
-                if (deadline != before && deadline != JobDeadline.NextPhase) continue;
+                if (deadline != before && deadline != JobDeadline.NextPhase)
+                {
+                    continue;
+                }
+
                 job = id;
                 return true;
             }

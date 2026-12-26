@@ -11,8 +11,9 @@ namespace Stellar::Native::JobSystem::Scheduler
     JobScheduler::JobScheduler(
         Link<Planning::Planner> planner,
         Link<Contracts::Threads::IThreadPool> pool
-    ) noexcept : _planner(planner),
-                 _pool(pool) {}
+    ) noexcept
+        : _planner(planner),
+          _pool(pool) {}
 
     bool JobScheduler::IsRunning() const noexcept
     {

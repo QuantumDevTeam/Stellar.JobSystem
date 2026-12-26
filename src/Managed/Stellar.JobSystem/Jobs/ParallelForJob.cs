@@ -50,6 +50,8 @@ public sealed class ParallelForJob(int count, Action<int, IJobContext> action)
     public void Execute(IJobContext context, int begin, int end)
     {
         for (int index = begin; index < end; index++)
+        {
             _action(index, context);
+        }
     }
 }

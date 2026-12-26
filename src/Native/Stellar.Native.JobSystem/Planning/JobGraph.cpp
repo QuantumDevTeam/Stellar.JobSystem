@@ -19,8 +19,9 @@ namespace Stellar::Native::JobSystem::Planning
     JobGraph::JobGraph(
         Link<JobHistory> history,
         Link<Queue::ReadyQueue> ready
-    ) noexcept : _history(history),
-                 _ready(ready) {}
+    ) noexcept
+        : _history(history),
+          _ready(ready) {}
 
     JobGraph::Verdict JobGraph::Judge(std::span<const StellarUid> dependencies) const
     {

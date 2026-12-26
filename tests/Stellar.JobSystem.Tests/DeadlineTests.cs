@@ -46,7 +46,9 @@ public sealed class DeadlineTests
     public void NextPhase_IsWhateverPhaseComes_AndEveryPhaseHasItsDeadline(FramePhase phase)
     {
         using var test = new TestSystem();
-        test.Scheduler.Schedule([Named("next", JobDeadline.NextPhase), Named("own", Enum.Parse<JobDeadline>($"{phase}"))]);
+        test.Scheduler.Schedule([
+            Named("next", JobDeadline.NextPhase), Named("own", Enum.Parse<JobDeadline>($"{phase}"))
+        ]);
 
         test.Scheduler.WaitForDeadline(phase, TestSystem.Timeout).Should().BeTrue();
 
@@ -57,7 +59,8 @@ public sealed class DeadlineTests
     public void TheDeadlineOfTheSystem_IsForTheJobsThatNameNone()
     {
         using var test = new TestSystem(deadline: JobDeadline.NextPhase);
-        test.Scheduler.Schedule([Named("silent"), Named("loading", JobDeadline.None), Named("late", JobDeadline.Render)]);
+        test.Scheduler.Schedule(
+            [Named("silent"), Named("loading", JobDeadline.None), Named("late", JobDeadline.Render)]);
 
         test.Scheduler.WaitForDeadline(FramePhase.Update, TestSystem.Timeout).Should().BeTrue();
 

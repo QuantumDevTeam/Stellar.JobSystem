@@ -6,8 +6,8 @@
 
 namespace Stellar::Native::JobSystem::Jobs
 {
-    AbiJob::AbiJob(Link<const StellarJobDesc> desc) :
-        _desc(desc)
+    AbiJob::AbiJob(Link<const StellarJobDesc> desc)
+        : _desc(desc)
     {
         if (desc.dependencies != nullptr)
             _dependencies.assign(desc.dependencies, desc.dependencies + desc.dependencyCount);

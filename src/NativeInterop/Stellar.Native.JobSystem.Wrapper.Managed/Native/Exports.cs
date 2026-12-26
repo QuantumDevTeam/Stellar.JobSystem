@@ -22,14 +22,11 @@ internal static unsafe partial class Exports
     // Library
 
     [LibraryImport(Library)]
-    internal static partial NativeResult stellar_jobsystem_get_abi_version(
-        ContractVersion* version
-    );
+    internal static partial NativeResult stellar_jobsystem_get_abi_version(ContractVersion* version);
 
     [LibraryImport(Library)]
     internal static partial NativeResult stellar_jobsystem_get_last_error(
-        byte* buffer, nuint capacity, nuint* required
-    );
+        byte* buffer, nuint capacity, nuint* required);
 
     private static readonly NativeExports.TextReader LastError = stellar_jobsystem_get_last_error;
 

@@ -8,9 +8,9 @@
 
 namespace Stellar::Native::JobSystem::Threads
 {
-    ThreadPool::ThreadPool(Link<Planning::Planner> planner, Link<Contracts::Queue::IJobQueue> queue) noexcept :
-        _planner(planner),
-        _queue(queue) {}
+    ThreadPool::ThreadPool(Link<Planning::Planner> planner, Link<Contracts::Queue::IJobQueue> queue) noexcept
+        : _planner(planner),
+          _queue(queue) {}
 
     ThreadPool::~ThreadPool()
     {

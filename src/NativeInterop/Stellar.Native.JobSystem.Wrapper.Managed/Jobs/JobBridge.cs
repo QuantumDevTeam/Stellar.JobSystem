@@ -71,7 +71,7 @@ internal sealed unsafe class JobBridge
         uint count = (uint)Math.Max(0, job.Count);
         uint grain = (uint)Math.Max(1, job.Grain);
 
-        GCHandle handle = GCHandle.Alloc(new Entry(this, job));
+        var handle = GCHandle.Alloc(new Entry(this, job));
         bool transferred = false;
         // Before it is given: it may end at once, and is forgotten then
         bool awaited = Deadlines.Add(job);
@@ -102,7 +102,9 @@ internal sealed unsafe class JobBridge
                 }
 
                 if (result == NativeResult.AlreadyExists)
+                {
                     throw new InvalidOperationException($"A job with the identifier {job.UID} has not ended yet");
+                }
 
                 Exports.Check(result);
             }
@@ -111,7 +113,11 @@ internal sealed unsafe class JobBridge
         {
             if (!transferred)
             {
-                if (awaited) Deadlines.Remove(job.UID);
+                if (awaited)
+                {
+                    Deadlines.Remove(job.UID);
+                }
+
                 handle.Free();
             }
         }
@@ -131,7 +137,7 @@ internal sealed unsafe class JobBridge
             return false;
         }
 
-        GCHandle handle = GCHandle.FromIntPtr(data);
+        var handle = GCHandle.FromIntPtr(data);
         try
         {
             job = ((Entry)handle.Target!).Job;
@@ -154,8 +160,16 @@ internal sealed unsafe class JobBridge
     {
         lock (_disposeLock)
         {
-            if (_disposed) return;
-            if (!_cancellation.IsCancellationRequested) return;
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (!_cancellation.IsCancellationRequested)
+            {
+                return;
+            }
+
             Interlocked.Exchange(ref _cancellation, new CancellationTokenSource());
         }
     }
@@ -168,7 +182,11 @@ internal sealed unsafe class JobBridge
         CancellationTokenSource cts;
         lock (_disposeLock)
         {
-            if (_disposed) return;
+            if (_disposed)
+            {
+                return;
+            }
+
             cts = _cancellation;
         }
 
@@ -202,7 +220,11 @@ internal sealed unsafe class JobBridge
         CancellationToken token;
         lock (_disposeLock)
         {
-            if (_disposed) return NativeResult.Unknown;
+            if (_disposed)
+            {
+                return NativeResult.Unknown;
+            }
+
             token = _cancellation.Token;
         }
 
@@ -224,14 +246,17 @@ internal sealed unsafe class JobBridge
         }
         finally
         {
-            if (enter) scope.Dispose();
+            if (enter)
+            {
+                scope.Dispose();
+            }
         }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void JobFinished(nint data, NativeJobResult* result)
     {
-        GCHandle handle = GCHandle.FromIntPtr(data);
+        var handle = GCHandle.FromIntPtr(data);
         try
         {
             var entry = (Entry)handle.Target!;
@@ -270,7 +295,11 @@ internal sealed unsafe class JobBridge
     {
         lock (_disposeLock)
         {
-            if (_disposed) return;
+            if (_disposed)
+            {
+                return;
+            }
+
             _disposed = true;
             _cancellation.Dispose();
         }

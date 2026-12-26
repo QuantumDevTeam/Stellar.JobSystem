@@ -150,7 +150,10 @@ public sealed class QueueAndPoolTests
         var left = new Job(_ => order.Add("left")) { Dependencies = [root.UID] };
         var right = new ParallelForJob(20, (index, _) =>
         {
-            if (index == 0) order.Add("right");
+            if (index == 0)
+            {
+                order.Add("right");
+            }
         }) { Dependencies = [root.UID] };
         var end = new Job(_ => order.Add("end")) { Dependencies = [left.UID, right.UID] };
         test.Scheduler.Schedule([other, root, left, right, end]);

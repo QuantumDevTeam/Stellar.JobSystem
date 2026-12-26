@@ -89,7 +89,9 @@ public sealed class JobSystemTests
         using var test = new TestSystem();
         List<int> order = [];
         foreach (int priority in new[] { 1, 5, 3, 5 })
+        {
             test.Scheduler.Schedule(new Job(_ => order.Add(priority)) { Priority = priority });
+        }
 
         test.WaitAll();
 
@@ -115,7 +117,10 @@ public sealed class JobSystemTests
 
         hits.Should().OnlyContain(hit => hit == 1);
         test.Scheduler.GetState(job.UID).Status.Should().Be(JobStatus.Completed);
-        if (Environment.ProcessorCount > 1) threads.Count.Should().BeGreaterThan(1);
+        if (Environment.ProcessorCount > 1)
+        {
+            threads.Count.Should().BeGreaterThan(1);
+        }
     }
 
     [Fact]
@@ -278,7 +283,10 @@ public sealed class JobSystemTests
         var running = new Job(context =>
         {
             started.Set();
-            while (!context.CancellationToken.IsCancellationRequested) Thread.Sleep(1);
+            while (!context.CancellationToken.IsCancellationRequested)
+            {
+                Thread.Sleep(1);
+            }
         });
         var waiting = new Job(_ => { }) { Dependencies = [running.UID] };
 

@@ -5,6 +5,7 @@
 #include "Planning/JobGraph.h"
 
 #include <ranges>
+#include <unordered_set>
 
 #include "Planning/JobHistory.h"
 #include "Queue/Piece.h"
@@ -160,6 +161,7 @@ namespace Stellar::Native::JobSystem::Planning
         for (JobRecord* dependency : verdict.Live)
         {
             dependency->Dependents.push_back(&record);
+            record.Earlier.push_back(dependency->Key);
             ++record.WaitingFor;
         }
         if (record.WaitingFor == 0) MakeReady(record, ended);
@@ -227,6 +229,31 @@ namespace Stellar::Native::JobSystem::Planning
     {
         const auto found = _byKey.find(key);
         return found == _byKey.end() ? nullptr : found->second;
+    }
+
+    Ptr<JobRecord> JobGraph::FindWorkFor(Link<const StellarUid> key) const
+    {
+        const auto target = _byKey.find(key);
+        if (target == _byKey.end()) return nullptr;
+
+        // Depth first; a job two others wait for is looked at once
+        std::vector open{target->second};
+        std::unordered_set<const JobRecord*> seen{target->second};
+
+        while (!open.empty())
+        {
+            JobRecord* record = open.back();
+            open.pop_back();
+
+            // Ready, or running with pieces no thread has taken yet
+            if (record->WaitingFor == 0 && !record->HasEnded() && record->NextPart < record->Count) return record;
+
+            for (const StellarUid& earlier : record->Earlier)
+                if (const auto found = _byKey.find(earlier);
+                    found != _byKey.end() && seen.insert(found->second).second)
+                    open.push_back(found->second);
+        }
+        return nullptr;
     }
 
     uint32_t JobGraph::GetPendingCount() const noexcept

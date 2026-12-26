@@ -44,11 +44,18 @@ internal sealed unsafe class JobBridge
     /// </summary>
     /// <param name="engine">The engine the jobs run in: the threads enter its <see cref="EngineScope"/>.</param>
     /// <param name="ended">Told once for every job that ended, on the thread that ended it.</param>
-    public JobBridge(IEngineInstance? engine, Action<JobState> ended)
+    /// <param name="deadlines">The jobs a frame waits for.</param>
+    public JobBridge(IEngineInstance? engine, Action<JobState> ended, JobDeadlines deadlines)
     {
+        Deadlines = deadlines;
         _engine = engine;
         _ended = ended;
     }
+
+    /// <summary>
+    /// Gets the jobs a frame waits for.
+    /// </summary>
+    public JobDeadlines Deadlines { get; }
 
     /// <summary>
     /// Gets or sets the sender the contexts of the jobs show: the scheduler.
@@ -66,6 +73,8 @@ internal sealed unsafe class JobBridge
 
         GCHandle handle = GCHandle.Alloc(new Entry(this, job));
         bool transferred = false;
+        // Before it is given: it may end at once, and is forgotten then
+        bool awaited = Deadlines.Add(job);
         try
         {
             fixed (Identifier* keys = dependencies)
@@ -101,7 +110,10 @@ internal sealed unsafe class JobBridge
         finally
         {
             if (!transferred)
+            {
+                if (awaited) Deadlines.Remove(job.UID);
                 handle.Free();
+            }
         }
     }
 
@@ -129,6 +141,8 @@ internal sealed unsafe class JobBridge
             handle.Free();
         }
 
+        // It was taken away: nobody will tell its end
+        Deadlines.Remove(key);
         return true;
     }
 
@@ -229,6 +243,7 @@ internal sealed unsafe class JobBridge
                 result->Code,
                 result->Message,
                 entry.Exception);
+            entry.Bridge.Deadlines.Remove(state.Job);
             entry.Bridge._ended(state);
         }
         catch

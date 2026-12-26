@@ -18,6 +18,9 @@ namespace Stellar::Native::JobSystem::Queue
         std::map<int32_t, std::deque<Planning::JobRecord*>, std::greater<>> _buckets;
         uint32_t _count = 0;
 
+        /// @brief Cuts up to @p batch pieces off a job, which leaves the queue with its last one.
+        void Cut(Link<Planning::JobRecord> record, Link<std::vector<Piece>> pieces, uint32_t batch, uint32_t threads);
+
     public:
         /// @brief Puts a job at the end of its priority.
         void Push(Link<Planning::JobRecord> record);
@@ -29,6 +32,12 @@ namespace Stellar::Native::JobSystem::Queue
         /// so a long one does not hold the next. A big job gives each of @p threads its share,
         /// so one thread never takes it all.
         bool TakeBatch(Link<std::vector<Piece>> pieces, uint32_t batch, uint32_t threads);
+
+        /// @brief TakeBatch from @p record, a job that is here, whatever stands before it.
+        bool TakeBatchOf(Link<Planning::JobRecord> record,
+                         Link<std::vector<Piece>> pieces,
+                         uint32_t batch,
+                         uint32_t threads);
 
         /// @brief Returns the first job, by priority, that @p which accepts; null when there is none.
         [[nodiscard]] Ptr<Planning::JobRecord> FindFirst(

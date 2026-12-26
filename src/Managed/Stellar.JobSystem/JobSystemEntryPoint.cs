@@ -25,7 +25,8 @@ public sealed class JobSystemEntryPoint(RuntimeConfiguration configuration)
         if (context.Services is not { } services || context.Engine is not { } engine) return 1;
 
         var settings = OptionReader.Read<JobSystemSettings>(RuntimeConfiguration);
-        _system = new JobSystem((int)settings.Batch, (int)settings.History, engine, context.Failures);
+        _system = new JobSystem((int)settings.Batch, (int)settings.History, engine,
+            context.Failures, settings.Deadline);
         _system.Pool.Start((int)settings.Threads);
         _services = services;
 

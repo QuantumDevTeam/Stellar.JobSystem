@@ -43,6 +43,10 @@ namespace Stellar::Native::JobSystem::Planning
         uint32_t WaitingFor = 0;
         std::vector<JobRecord*> Dependents;
 
+        /// @brief The keys of the jobs it waited for when it was given: a waiting thread finds through them what to
+        /// help with. Keys, not pointers: a job that has ended is simply not found any more.
+        std::vector<StellarUid> Earlier;
+
         Contracts::JobStatus Status = Contracts::JobStatus::Waiting;
         Contracts::JobCancelReasons CancelReasons = Contracts::JobCancelReasons::None;
         StellarUid Cause{};

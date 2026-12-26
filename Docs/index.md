@@ -32,7 +32,28 @@ scheduler.WaitFor(bake.UID);
 - A job that fails cancels the jobs that depend on it; each tells why (`JobState.CancelReasons`) and because of which
   job (`JobState.Cause`). `IJobSystem.Ended` tells every end; failures go to the failure system of the engine.
 - A thread that waits (`WaitFor`, `WaitForCompletion`) runs jobs meanwhile: waiting inside a job never blocks.
+  `WaitForOnly` helps with one job and the ones it depends on, so a long job of others never keeps the thread.
+- A job may have a deadline, and the frame waits for it by itself: see [below](#jobs-and-frames).
 - C++ jobs share the same threads and wait for C# ones: the native part implements the job contracts of the Kernel.
+
+## Jobs and frames
+
+A frame does not know about jobs unless they have a deadline: by when the frame needs them. The primary loop waits for
+them right before that phase, and helps with them as `WaitForOnly` does.
+
+```csharp
+new ParallelForJob(count, Animate) { Deadline = JobDeadline.Render };  // before Render of this frame
+new Job(_ => Sort()) { Deadline = JobDeadline.NextPhase };             // before whatever phase comes next
+new Job(_ => LoadLevel()) { Deadline = JobDeadline.None };             // no frame waits: it may take seconds
+```
+
+A job that names none has the deadline of the setting `Deadline`: `None`, unless the game changes it. With `NextPhase`
+every job is over before the next phase, and the long ones must say `None` themselves.
+
+- A deadline that has passed when the job is given is the one of the next frame.
+- A job with a deadline must not wait for the main thread (`IMainThreadDispatcher.InvokeAsync(...).Wait()`): the main
+  thread is waiting for the job. `Post` is fine.
+- Only the primary loop keeps deadlines. Jobs of C++ have none.
 
 ## Settings
 
@@ -45,6 +66,7 @@ default.
 |---|---|---|
 | `Threads` | one per core, less the main thread | The worker threads |
 | `Batch` | `8` | The pieces a thread takes from the queue at once |
+| `Deadline` | `None` | By when a frame needs the jobs that do not say it themselves ([above](#jobs-and-frames)) |
 | `History` | `4096` | The ended jobs remembered for jobs that depend on them later |
 
 ## Working on it

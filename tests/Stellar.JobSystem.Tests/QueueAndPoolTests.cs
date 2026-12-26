@@ -122,6 +122,45 @@ public sealed class QueueAndPoolTests
     }
 
     [Fact]
+    public void WaitForOnly_LeavesAloneTheJobsBefore_WhateverTheirPriority()
+    {
+        using var test = new TestSystem();
+        bool ran = false;
+        var before = new Job(_ => ran = true);
+        var urgent = new Job(_ => ran = true) { Priority = 10 };
+        var mine = new Job(_ => { });
+        test.Scheduler.Schedule([before, urgent, mine]);
+
+        test.Scheduler.WaitForOnly(mine.UID, TestSystem.Timeout).Should().BeTrue();
+
+        ran.Should().BeFalse("a frame that waits for its own job must not pick up a level being loaded");
+        test.System.PendingCount.Should().Be(2);
+        test.WaitAll();
+        ran.Should().BeTrue("waiting for everything runs everything");
+    }
+
+    [Fact]
+    public void WaitForOnly_RunsWhatTheJobWaitsFor_HoweverFar()
+    {
+        // No thread: without help the wait would never end
+        using var test = new TestSystem();
+        List<string> order = [];
+        var other = new Job(_ => order.Add("other"));
+        var root = new Job(_ => order.Add("root"));
+        var left = new Job(_ => order.Add("left")) { Dependencies = [root.UID] };
+        var right = new ParallelForJob(20, (index, _) =>
+        {
+            if (index == 0) order.Add("right");
+        }) { Dependencies = [root.UID] };
+        var end = new Job(_ => order.Add("end")) { Dependencies = [left.UID, right.UID] };
+        test.Scheduler.Schedule([other, root, left, right, end]);
+
+        test.Scheduler.WaitForOnly(end.UID, TestSystem.Timeout).Should().BeTrue();
+
+        order.Should().HaveCount(4).And.StartWith("root").And.EndWith("end").And.NotContain("other");
+    }
+
+    [Fact]
     public void ALongJob_DoesNotHoldTheJobBehindIt()
     {
         using ManualResetEventSlim started = new();

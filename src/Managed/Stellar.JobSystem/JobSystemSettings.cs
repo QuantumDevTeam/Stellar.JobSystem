@@ -1,3 +1,4 @@
+using Stellar.Kernel.JobSystem;
 using Stellar.Kernel.Settings;
 
 namespace Stellar.JobSystem;
@@ -27,4 +28,10 @@ public sealed class JobSystemSettings
     /// </summary>
     [Option(Description = "The ended jobs remembered for the jobs that depend on them later")]
     public uint History { get; } = 0;
+
+    /// <summary>
+    /// Gets by when a frame needs the jobs that do not say it themselves; <see cref="JobDeadline.None"/> by default.
+    /// </summary>
+    [Option(Description = "By when a frame needs the jobs that do not say it themselves")]
+    public JobDeadline Deadline { get; } = JobDeadline.None;
 }

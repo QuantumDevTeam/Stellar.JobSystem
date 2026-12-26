@@ -69,6 +69,11 @@ namespace Stellar::Native::JobSystem::Scheduler
         return _planner->WaitFor(job, seconds);
     }
 
+    bool JobScheduler::WaitForOnly(Link<const StellarUid> job, double seconds)
+    {
+        return _planner->WaitForOnly(job, seconds);
+    }
+
     void JobScheduler::Reset()
     {
         _planner->RequestCancel();

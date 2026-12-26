@@ -39,6 +39,7 @@ namespace Stellar::Native::JobSystem::Scheduler
 
         bool WaitForCompletion(double seconds) override;
         bool WaitFor(Link<const StellarUid> job, double seconds) override;
+        bool WaitForOnly(Link<const StellarUid> job, double seconds) override;
         void Reset() override;
     };
 }

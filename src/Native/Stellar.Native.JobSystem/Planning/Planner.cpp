@@ -86,7 +86,11 @@ namespace Stellar::Native::JobSystem::Planning
 
     // ---- Inside the lock --------------------------------------------------------------------------------------------
 
-    bool Planner::WaitUntil(const std::function<bool()>& done, double seconds)
+    bool Planner::WaitUntil(
+        const std::function<bool()>& done,
+        const std::function<bool(Link<std::vector<Queue::Piece>>)>& take,
+        double seconds
+    )
     {
         const bool forever = seconds < 0 || std::isinf(seconds);
         const auto deadline = std::chrono::steady_clock::now() +
@@ -98,7 +102,7 @@ namespace Stellar::Native::JobSystem::Planning
         while (!done())
         {
             // The waiting thread works too: waiting from inside a job never blocks a worker for nothing
-            if (_ready.TakeBatch(pieces, _batch, std::max<uint32_t>(1, _working)))
+            if (take(pieces))
             {
                 lock.unlock();
                 RunBatch(pieces);
@@ -226,6 +230,9 @@ namespace Stellar::Native::JobSystem::Planning
         return WaitUntil([this]
         {
             return _graph.GetPendingCount() == 0 && _notifying == 0;
+        }, [this](Link<std::vector<Queue::Piece>> pieces)
+        {
+            return _ready.TakeBatch(pieces, _batch, std::max<uint32_t>(1, _working));
         }, seconds);
     }
 
@@ -234,6 +241,21 @@ namespace Stellar::Native::JobSystem::Planning
         return WaitUntil([this, &key]
         {
             return !_graph.Find(key) && _notifying == 0;
+        }, [this](Link<std::vector<Queue::Piece>> pieces)
+        {
+            return _ready.TakeBatch(pieces, _batch, std::max<uint32_t>(1, _working));
+        }, seconds);
+    }
+
+    bool Planner::WaitForOnly(Link<const StellarUid> key, double seconds)
+    {
+        return WaitUntil([this, &key]
+        {
+            return !_graph.Find(key) && _notifying == 0;
+        }, [this, &key](Link<std::vector<Queue::Piece>> pieces)
+        {
+            const Ptr<JobRecord> work = _graph.FindWorkFor(key);
+            return work && _ready.TakeBatchOf(*work, pieces, _batch, std::max<uint32_t>(1, _working));
         }, seconds);
     }
 

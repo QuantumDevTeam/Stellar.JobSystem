@@ -43,7 +43,11 @@ namespace Stellar::Native::JobSystem::Planning
 
         // ---- Inside the lock ----
 
-        bool WaitUntil(const std::function<bool()>& done, double seconds);
+        /// @brief Waits until @p done, running what @p take puts into the pieces it is given; sleeps while it finds
+        /// nothing.
+        bool WaitUntil(const std::function<bool()>& done,
+                       const std::function<bool(Link<std::vector<Queue::Piece>>)>& take,
+                       double seconds);
 
     public:
         explicit Planner(Link<const System::JobSystemOptions> options);
@@ -96,6 +100,10 @@ namespace Stellar::Native::JobSystem::Planning
 
         /// @brief Waits until the job with this key has ended and has been told, running pieces meanwhile.
         bool WaitFor(Link<const StellarUid> key, double seconds);
+
+        /// @brief WaitFor that runs only pieces of that job and of the ones it waits for: a long job of others would
+        /// keep the thread after the one it waits for has ended.
+        bool WaitForOnly(Link<const StellarUid> key, double seconds);
 
         /// @brief Asks the running jobs to stop early (IJobContext::IsCancellationRequested).
         void RequestCancel() noexcept;

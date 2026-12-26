@@ -93,6 +93,18 @@ StellarResult STELLAR_CALL stellar_jobsystem_scheduler_wait_for(
     });
 }
 
+StellarResult STELLAR_CALL stellar_jobsystem_scheduler_wait_for_only(
+    Ptr<StellarJobScheduler> scheduler, Ptr<const StellarUid> key, double seconds, Ptr<int32_t> done
+)
+{
+    STELLAR_REQUIRE(scheduler && key && done)
+
+    return Guard([&]
+    {
+        return Answer(done, SchedulerOf(scheduler).WaitForOnly(*key, seconds));
+    });
+}
+
 StellarResult STELLAR_CALL stellar_jobsystem_scheduler_reset(
     Ptr<StellarJobScheduler> scheduler
 )

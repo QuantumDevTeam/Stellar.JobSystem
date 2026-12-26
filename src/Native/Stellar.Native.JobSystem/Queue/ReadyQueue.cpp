@@ -30,15 +30,14 @@ namespace Stellar::Native::JobSystem::Queue
         --_count;
     }
 
-    bool ReadyQueue::TakeBatch(Link<std::vector<Piece>> pieces, uint32_t batch, uint32_t threads)
+    void ReadyQueue::Cut(
+        Link<Planning::JobRecord> record,
+        Link<std::vector<Piece>> pieces,
+        uint32_t batch,
+        uint32_t threads
+    )
     {
-        pieces.clear();
         threads = std::max<uint32_t>(1, threads);
-
-        if (_buckets.empty()) return false;
-
-        const auto bucket = _buckets.begin();
-        Planning::JobRecord& record = *bucket->second.front();
 
         // Every thread gets a share of a big job: a batch never takes more than its part of the pieces left
         const uint32_t piecesLeft = (record.Count - record.NextPart + record.Grain - 1) / record.Grain;
@@ -59,13 +58,27 @@ namespace Stellar::Native::JobSystem::Queue
         }
         record.Status = Contracts::JobStatus::Running;
 
-        if (record.NextPart == record.Count)
-        {
-            bucket->second.pop_front();
-            if (bucket->second.empty()) _buckets.erase(bucket);
-            --_count;
-        }
+        if (record.NextPart == record.Count) Remove(record);
+    }
 
+    bool ReadyQueue::TakeBatch(Link<std::vector<Piece>> pieces, uint32_t batch, uint32_t threads)
+    {
+        pieces.clear();
+        if (_buckets.empty()) return false;
+
+        Cut(*_buckets.begin()->second.front(), pieces, batch, threads);
+        return !pieces.empty();
+    }
+
+    bool ReadyQueue::TakeBatchOf(
+        Link<Planning::JobRecord> record,
+        Link<std::vector<Piece>> pieces,
+        uint32_t batch,
+        uint32_t threads
+    )
+    {
+        pieces.clear();
+        Cut(record, pieces, batch, threads);
         return !pieces.empty();
     }
 

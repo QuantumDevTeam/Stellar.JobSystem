@@ -1,6 +1,5 @@
 using Stellar.Core.Settings;
 using Stellar.Kernel.Configuration;
-using Stellar.Kernel.Settings;
 
 namespace Stellar.JobSystem.Tests;
 
@@ -9,7 +8,7 @@ public sealed class JobSystemSettingsTests
     [Fact]
     public void Settings_AreRead_AndBadOnesAreTold()
     {
-        var settings = OptionReader.Read<JobSystemSettings>(new RuntimeConfiguration
+        JobSystemSettings settings = OptionReader.Read<JobSystemSettings>(new RuntimeConfiguration
         {
             Settings = new Dictionary<string, string> { ["threads"] = "6", ["Batch"] = "0", ["History"] = "-1" }
         });

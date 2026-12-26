@@ -34,6 +34,9 @@ public sealed class ParallelForJob(int count, Action<int, IJobContext> action)
     public IReadOnlyList<Identifier> Dependencies { get; init; } = [];
 
     /// <inheritdoc />
+    public JobDeadline Deadline { get; init; }
+
+    /// <inheritdoc />
     /// <remarks>Zero completes the job at once.</remarks>
     public int Count { get; } = count >= 0
         ? count

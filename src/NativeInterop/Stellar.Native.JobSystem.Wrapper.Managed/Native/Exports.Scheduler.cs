@@ -43,6 +43,11 @@ internal static unsafe partial class Exports
     );
 
     [LibraryImport(Library)]
+    internal static partial NativeResult stellar_jobsystem_scheduler_wait_for_only(
+        nint scheduler, Identifier* key, double seconds, int* done
+    );
+
+    [LibraryImport(Library)]
     internal static partial NativeResult stellar_jobsystem_scheduler_reset(
         nint scheduler
     );

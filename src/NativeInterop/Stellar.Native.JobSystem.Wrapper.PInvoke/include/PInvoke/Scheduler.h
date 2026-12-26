@@ -33,6 +33,10 @@ STELLAR_JOBSYSTEM_PINVOKE_API StellarResult STELLAR_CALL stellar_jobsystem_sched
 STELLAR_JOBSYSTEM_PINVOKE_API StellarResult STELLAR_CALL stellar_jobsystem_scheduler_wait_for(
     Ptr<StellarJobScheduler> scheduler, Ptr<const StellarUid> key, double seconds, Ptr<int32_t> done);
 
+/// @brief The same for one job, working only for it and for the jobs it waits for.
+STELLAR_JOBSYSTEM_PINVOKE_API StellarResult STELLAR_CALL stellar_jobsystem_scheduler_wait_for_only(
+    Ptr<StellarJobScheduler> scheduler, Ptr<const StellarUid> key, double seconds, Ptr<int32_t> done);
+
 /// @brief Stops the threads, cancels every job not started (STELLAR_JOB_CANCEL_REASON_RESET), forgets the ended ones.
 STELLAR_JOBSYSTEM_PINVOKE_API StellarResult STELLAR_CALL stellar_jobsystem_scheduler_reset(
     Ptr<StellarJobScheduler> scheduler);

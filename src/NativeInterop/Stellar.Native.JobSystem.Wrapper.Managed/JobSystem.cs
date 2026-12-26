@@ -45,8 +45,12 @@ public sealed unsafe class JobSystem
     /// </param>
     /// <param name="engine">The engine the jobs run in: the threads enter its <see cref="EngineScope"/>.</param>
     /// <param name="failures">Where failed and cancelled jobs are reported; a catcher of its own if <c>null</c>.</param>
+    /// <param name="deadline">The deadline of the jobs that name none (<see cref="JobDeadline.Default"/>).</param>
     /// <exception cref="NativeCoreException">The native part could not create it.</exception>
-    public JobSystem(int batch = 0, int history = 0, IEngineInstance? engine = null, IFailureSystem? failures = null)
+    public JobSystem(
+        int batch = 0, int history = 0, IEngineInstance? engine = null, IFailureSystem? failures = null,
+        JobDeadline deadline = JobDeadline.None
+    )
     {
         ArgumentOutOfRangeException.ThrowIfNegative(batch);
         ArgumentOutOfRangeException.ThrowIfNegative(history);
@@ -65,7 +69,7 @@ public sealed unsafe class JobSystem
         Exports.Check(Exports.stellar_jobsystem_get_pool(native, &pool));
 
         _failures = new JobFailures(this, failures);
-        _bridge = new JobBridge(engine, OnEnded);
+        _bridge = new JobBridge(engine, OnEnded, new JobDeadlines(deadline));
 
         Scheduler = new JobScheduler(_system, scheduler, _bridge);
         Queue = new JobQueue(_system, queue, _bridge);

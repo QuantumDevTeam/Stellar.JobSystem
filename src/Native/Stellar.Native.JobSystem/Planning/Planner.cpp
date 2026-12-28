@@ -4,6 +4,8 @@
 #include "pch.h"
 #include "Planning/Planner.h"
 
+#include <algorithm>
+
 #include "Jobs/JobContext.h"
 #include "System/JobSystemOptions.h"
 
@@ -44,9 +46,20 @@ namespace Stellar::Native::JobSystem::Planning
 
     void Planner::Ended(Link<JobEnds> ended)
     {
-        // Under the lock, after every change: new ready jobs wake the workers, ended ones the waiters
-        _notifying += static_cast<uint32_t>(ended.size());
-        if (!_ready.IsEmpty()) _workAvailable.notify_all();
+        // Under the lock, after every change. Whoever waits for these jobs is woken by Notify, once they are told
+        for (const JobEnd& end : ended)
+            _telling.insert(end.State.Job);
+
+        const uint64_t fresh = _ready.TakeFresh();
+        if (fresh == 0) return;
+
+        // A sleeping thread for each new piece, no more: the others would wake up, find nothing and sleep again, all
+        // of it under the lock. The busy ones look into the queue themselves before they sleep
+        const uint64_t wake = std::min<uint64_t>(fresh, _idle);
+        for (uint64_t index = 0; index < wake; ++index)
+            _workAvailable.notify_one();
+
+        // The waiting threads work too, and without a pool there is nobody else
         _jobEnded.notify_all();
     }
 
@@ -55,15 +68,18 @@ namespace Stellar::Native::JobSystem::Planning
         if (ended.empty()) return;
 
         for (JobEnd& end : ended)
+        {
             end.Job->OnEnded(end.State, {
                                  .data = end.Message.data(),
                                  .size = end.Message.size()
                              });
 
-        std::scoped_lock lock(_mutex);
-        _notifying -= static_cast<uint32_t>(ended.size());
+            // One by one: whoever waits for this job does not wait for the news of the next
+            std::scoped_lock lock(_mutex);
+            if (const auto told = _telling.find(end.State.Job); told != _telling.end()) _telling.erase(told);
+            _jobEnded.notify_all();
+        }
         ended.clear();
-        _jobEnded.notify_all();
     }
 
     void Planner::RunBatch(Link<std::vector<Queue::Piece>> pieces)
@@ -86,6 +102,17 @@ namespace Stellar::Native::JobSystem::Planning
     }
 
     // ---- Inside the lock --------------------------------------------------------------------------------------------
+
+    bool Planner::IsTelling(Link<const StellarUid> key) const noexcept
+    {
+        // Nobody can wait for a job without a key
+        return !Jobs::IsNullKey(key) && _telling.contains(key);
+    }
+
+    bool Planner::IsOver(Link<const StellarUid> key) const noexcept
+    {
+        return !_graph.Find(key) && !IsTelling(key);
+    }
 
     bool Planner::WaitUntil(
         const std::function<bool()>& done,
@@ -148,6 +175,8 @@ namespace Stellar::Native::JobSystem::Planning
             std::scoped_lock lock(_mutex);
             job = _graph.Take(which, ended);
             Ended(ended);
+            // It is over without being told, so no Notify wakes whoever waits for it
+            if (job) _jobEnded.notify_all();
         }
         Notify(ended);
         return job;
@@ -205,10 +234,12 @@ namespace Stellar::Native::JobSystem::Planning
         ++_working;
         while (true)
         {
+            ++_idle;
             _workAvailable.wait(lock, [&]
             {
                 return stopRequested() || !_ready.IsEmpty();
             });
+            --_idle;
             if (stopRequested()) break;
 
             _ready.TakeBatch(pieces, _batch, _working);
@@ -230,7 +261,7 @@ namespace Stellar::Native::JobSystem::Planning
     {
         return WaitUntil([this]
                          {
-                             return _graph.GetPendingCount() == 0 && _notifying == 0;
+                             return _graph.GetPendingCount() == 0 && _telling.empty();
                          }, [this](Link<std::vector<Queue::Piece>> pieces)
                          {
                              return _ready.TakeBatch(pieces, _batch, std::max<uint32_t>(1, _working));
@@ -241,7 +272,7 @@ namespace Stellar::Native::JobSystem::Planning
     {
         return WaitUntil([this, &key]
                          {
-                             return !_graph.Find(key) && _notifying == 0;
+                             return IsOver(key);
                          }, [this](Link<std::vector<Queue::Piece>> pieces)
                          {
                              return _ready.TakeBatch(pieces, _batch, std::max<uint32_t>(1, _working));
@@ -252,7 +283,7 @@ namespace Stellar::Native::JobSystem::Planning
     {
         return WaitUntil([this, &key]
                          {
-                             return !_graph.Find(key) && _notifying == 0;
+                             return IsOver(key);
                          }, [this, &key](Link<std::vector<Queue::Piece>> pieces)
                          {
                              const Ptr<JobRecord> work = _graph.FindWorkFor(key);

@@ -33,6 +33,10 @@ scheduler.WaitFor(bake.UID);
   job (`JobState.Cause`). `IJobSystem.Ended` tells every end; failures go to the failure system of the engine.
 - A thread that waits (`WaitFor`, `WaitForCompletion`) runs jobs meanwhile: waiting inside a job never blocks.
   `WaitForOnly` helps with one job and the ones it depends on, so a long job of others never keeps the thread.
+- A wait lasts until the handlers of `IJobSystem.Ended` are done with that job; what they do for other jobs does not
+  hold it. A handler must not wait for the job it is told about, nor for one cancelled because of it.
+- A job costs a few microseconds by itself, more with more threads. Give many small things as one `ParallelForJob`: a
+  thousand tiny ones took 18-69 us that way, and 2-10 ms as a thousand of `Job`.
 - A job may have a deadline, and the frame waits for it by itself: see [below](#jobs-and-frames).
 - C++ jobs share the same threads and wait for C# ones: the native part implements the job contracts of the Kernel.
 
@@ -51,8 +55,8 @@ A job that names none has the deadline of the setting `Deadline`: `None`, unless
 every job is over before the next phase, and the long ones must say `None` themselves.
 
 - A deadline that has passed when the job is given is the one of the next frame.
-- A job with a deadline must not wait for the main thread (`IMainThreadDispatcher.InvokeAsync(...).Wait()`): the main
-  thread is waiting for the job. `Post` is fine.
+- A job with a deadline must not wait for the main thread (`IMainThreadDispatcher.InvokeAsync(...).Wait()`), nor may
+  the handlers of its end: the main thread is waiting for them. `Post` is fine.
 - Only the primary loop keeps deadlines. Jobs of C++ have none.
 
 ## Settings

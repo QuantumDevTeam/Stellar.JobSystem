@@ -6,6 +6,8 @@
 /// @brief The lock over the jobs: what every thread of the job system goes through.
 #pragma once
 
+#include <unordered_set>
+
 #include "Planning/JobGraph.h"
 #include "Planning/JobHistory.h"
 #include "Queue/Piece.h"
@@ -22,7 +24,7 @@ namespace Stellar::Native::JobSystem::Planning
     {
         mutable std::mutex _mutex;
         std::condition_variable _workAvailable; // the queue got work, or a thread must stop
-        std::condition_variable _jobEnded;      // some job ended and was told
+        std::condition_variable _jobEnded;      // some job ended and was told, or a waiting thread may help again
 
         uint32_t _batch;
         Ptr<Contracts::Scheduler::IJobScheduler> _scheduler;
@@ -32,8 +34,10 @@ namespace Stellar::Native::JobSystem::Planning
         Queue::ReadyQueue _ready;
         JobGraph _graph;
 
-        uint32_t _notifying = 0; // ended jobs not told yet
-        uint32_t _working = 0;   // threads inside Work()
+        // Ended jobs not told yet; a job without a key is here too, with the null one
+        std::unordered_multiset<StellarUid, Jobs::KeyHash, Jobs::KeyEqual> _telling;
+        uint32_t _working = 0; // threads inside Work()
+        uint32_t _idle = 0;    // those of them that sleep
 
         // ---- Outside the lock ----
 
@@ -42,6 +46,13 @@ namespace Stellar::Native::JobSystem::Planning
         void RunBatch(Link<std::vector<Queue::Piece>> pieces);
 
         // ---- Inside the lock ----
+
+        /// @brief Returns whether the job with this key has ended, but its OnEnded has not returned yet.
+        [[nodiscard]] bool IsTelling(Link<const StellarUid> key) const noexcept;
+
+        /// @brief Returns whether the job with this key has ended and has been told: nobody waits for the news of
+        /// other jobs.
+        [[nodiscard]] bool IsOver(Link<const StellarUid> key) const noexcept;
 
         /// @brief Waits until @p done, running what @p take puts into the pieces it is given; sleeps while it finds
         /// nothing.
@@ -98,7 +109,8 @@ namespace Stellar::Native::JobSystem::Planning
         /// @param seconds Infinity (or less than 0) waits for ever.
         bool WaitForAll(double seconds);
 
-        /// @brief Waits until the job with this key has ended and has been told, running pieces meanwhile.
+        /// @brief Waits until the job with this key has ended and has been told, running pieces meanwhile. What other
+        /// jobs do when they are told does not hold the thread.
         bool WaitFor(Link<const StellarUid> key, double seconds);
 
         /// @brief WaitFor that runs only pieces of that job and of the ones it waits for: a long job of others would

@@ -10,7 +10,7 @@
 namespace
 {
     constexpr char kName[] = "Stellar.Native.JobSystem";
-    constexpr char kVersion[] = "0.11.0";
+    constexpr char kVersion[] = "0.11.1";
 
     StellarResult STELLAR_CALL Initialize()
     {

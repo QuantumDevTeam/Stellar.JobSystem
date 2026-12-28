@@ -15,6 +15,12 @@ namespace Stellar::Native::JobSystem::Queue
     {
         _buckets[record.Priority].push_back(&record);
         ++_count;
+        _fresh += (static_cast<uint64_t>(record.Count) + record.Grain - 1) / record.Grain;
+    }
+
+    uint64_t ReadyQueue::TakeFresh() noexcept
+    {
+        return std::exchange(_fresh, 0);
     }
 
     void ReadyQueue::Remove(Link<Planning::JobRecord> record)

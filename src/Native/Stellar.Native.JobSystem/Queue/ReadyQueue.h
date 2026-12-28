@@ -17,6 +17,7 @@ namespace Stellar::Native::JobSystem::Queue
     {
         std::map<int32_t, std::deque<Planning::JobRecord*>, std::greater<>> _buckets;
         uint32_t _count = 0;
+        uint64_t _fresh = 0; // pieces put here since the last TakeFresh()
 
         /// @brief Cuts up to @p batch pieces off a job, which leaves the queue with its last one.
         void Cut(Link<Planning::JobRecord> record, Link<std::vector<Piece>> pieces, uint32_t batch, uint32_t threads);
@@ -24,6 +25,9 @@ namespace Stellar::Native::JobSystem::Queue
     public:
         /// @brief Puts a job at the end of its priority.
         void Push(Link<Planning::JobRecord> record);
+
+        /// @brief Returns how many pieces were put here since the last call: as many threads have something new to do.
+        [[nodiscard]] uint64_t TakeFresh() noexcept;
 
         /// @brief Takes a job out, if it is here.
         void Remove(Link<Planning::JobRecord> record);

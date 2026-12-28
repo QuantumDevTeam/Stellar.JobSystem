@@ -22,27 +22,42 @@ public sealed class JobSystemEntryPoint(RuntimeConfiguration configuration)
     /// <inheritdoc />
     public override int Run<TContext>(ref readonly TContext context)
     {
-        if (context.Services is not { } services || context.Engine is not { } engine) return 1;
+        if (context.Services is not { } services || context.Engine is not { } engine)
+        {
+            return 1;
+        }
 
-        var settings = OptionReader.Read<JobSystemSettings>(RuntimeConfiguration);
-        _system = new JobSystem((int)settings.Batch, (int)settings.History, engine, context.Failures);
+        JobSystemSettings settings = OptionReader.Read<JobSystemSettings>(RuntimeConfiguration);
+        _system = new JobSystem((int)settings.Batch, (int)settings.History, engine,
+            context.Failures, settings.Deadline);
         _system.Pool.Start((int)settings.Threads);
         _services = services;
 
         services.Set<IJobSystem>(_system);
 
         context.Logger?.Info($"Job system started: {_system.Pool.ThreadCount} thread(s)");
-        foreach (string problem in settings.Problems) context.Logger?.Warning(problem);
+        foreach (string problem in settings.Problems)
+        {
+            context.Logger?.Warning(problem);
+        }
+
         return 0;
     }
 
     private void Withdraw()
     {
-        if (_services is not { } services) return;
+        if (_services is not { } services)
+        {
+            return;
+        }
+
         _services = null;
 
         // Another module may have put its own there since
-        if (ReferenceEquals(services.Find<IJobSystem>(), _system)) services.Remove<IJobSystem>();
+        if (ReferenceEquals(services.Find<IJobSystem>(), _system))
+        {
+            services.Remove<IJobSystem>();
+        }
     }
 
     /// <inheritdoc />

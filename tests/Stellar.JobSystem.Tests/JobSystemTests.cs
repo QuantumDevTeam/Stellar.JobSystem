@@ -12,7 +12,7 @@ public sealed class JobSystemTests
     [Fact]
     public void AJob_RunsOnAThreadOfThePool_AndCompletes()
     {
-        using var test = new TestSystem(threads: 2);
+        using var test = new TestSystem(2);
         int caller = Environment.CurrentManagedThreadId;
         int ranOn = 0;
         using var ran = new ManualResetEventSlim();
@@ -50,8 +50,8 @@ public sealed class JobSystemTests
     [Fact]
     public void Dependencies_RunFirst()
     {
-        using var test = new TestSystem(threads: 4);
-        var order = new ConcurrentQueue<string>();
+        using var test = new TestSystem(4);
+        ConcurrentQueue<string> order = new();
         var a = new Job(_ => order.Enqueue("a"));
         var b = new Job(_ => order.Enqueue("b")) { Dependencies = [a.UID] };
         var c = new Job(_ => order.Enqueue("c")) { Dependencies = [a.UID] };
@@ -60,7 +60,7 @@ public sealed class JobSystemTests
         test.Scheduler.Schedule([a, b, c, d]);
         test.WaitAll();
 
-        string[] ran = order.ToArray();
+        string[] ran = [.. order];
         ran.Should().HaveCount(4);
         ran.First().Should().Be("a");
         ran.Last().Should().Be("d");
@@ -69,7 +69,7 @@ public sealed class JobSystemTests
     [Fact]
     public void ADependencyThatCompletedBefore_IsRemembered()
     {
-        using var test = new TestSystem(threads: 1);
+        using var test = new TestSystem(1);
         var first = new Job(_ => { });
         test.Scheduler.Schedule(first);
         test.WaitAll();
@@ -87,9 +87,11 @@ public sealed class JobSystemTests
     {
         // No threads: the waiting thread takes the jobs one by one, in the order of the queue
         using var test = new TestSystem();
-        var order = new List<int>();
+        List<int> order = [];
         foreach (int priority in new[] { 1, 5, 3, 5 })
+        {
             test.Scheduler.Schedule(new Job(_ => order.Add(priority)) { Priority = priority });
+        }
 
         test.WaitAll();
 
@@ -99,10 +101,10 @@ public sealed class JobSystemTests
     [Fact]
     public void AParallelJob_RunsEveryIndexOnce_OnSeveralThreads()
     {
-        using var test = new TestSystem(threads: 4);
+        using var test = new TestSystem(4);
         const int count = 100_000;
         int[] hits = new int[count];
-        var threads = new ConcurrentDictionary<int, bool>();
+        ConcurrentDictionary<int, bool> threads = new();
         var job = new ParallelForJob(count, (index, _) =>
         {
             Interlocked.Increment(ref hits[index]);
@@ -115,7 +117,10 @@ public sealed class JobSystemTests
 
         hits.Should().OnlyContain(hit => hit == 1);
         test.Scheduler.GetState(job.UID).Status.Should().Be(JobStatus.Completed);
-        if (Environment.ProcessorCount > 1) threads.Count.Should().BeGreaterThan(1);
+        if (Environment.ProcessorCount > 1)
+        {
+            threads.Count.Should().BeGreaterThan(1);
+        }
     }
 
     [Fact]
@@ -132,7 +137,7 @@ public sealed class JobSystemTests
     [Fact]
     public void AFailedJob_CancelsTheJobsThatDependOnIt_AndTheyTellWhy()
     {
-        using var test = new TestSystem(threads: 2);
+        using var test = new TestSystem(2);
         var a = new Job(_ => throw new InvalidOperationException("broken"));
         var b = new Job(_ => { }) { Dependencies = [a.UID] };
         var c = new Job(_ => { }) { Dependencies = [b.UID] };
@@ -164,7 +169,7 @@ public sealed class JobSystemTests
     [Fact]
     public void Failures_AreReported_CancellationsAsWarnings()
     {
-        using var test = new TestSystem(threads: 1);
+        using var test = new TestSystem(1);
         var a = new Job(_ => throw new InvalidOperationException("broken"));
         var b = new Job(_ => { }) { Dependencies = [a.UID] };
 
@@ -195,7 +200,7 @@ public sealed class JobSystemTests
     public void AnUnknownDependency_CancelsTheJob_AndNamesTheKey()
     {
         using var test = new TestSystem();
-        Identifier unknown = Identifier.New();
+        var unknown = Identifier.New();
         var job = new Job(_ => { }) { Dependencies = [unknown] };
 
         test.Scheduler.Schedule(job);
@@ -225,7 +230,7 @@ public sealed class JobSystemTests
     public void WaitingInsideAJob_RunsOtherJobs_InsteadOfBlocking()
     {
         // One thread: the outer job waits for a job that only it can run
-        using var test = new TestSystem(threads: 1);
+        using var test = new TestSystem(1);
         bool innerRan = false;
         var outer = new Job(context =>
         {
@@ -245,7 +250,7 @@ public sealed class JobSystemTests
     public void Jobs_RunInTheScopeOfTheEngine()
     {
         IEngineInstance engine = Stub.Engine();
-        using var test = new TestSystem(threads: 1, engine: engine);
+        using var test = new TestSystem(1, engine);
         IEngineInstance? seen = null;
         var job = new Job(_ => seen = EngineScope.Current);
 
@@ -273,12 +278,15 @@ public sealed class JobSystemTests
     [Fact]
     public void Reset_CancelsWhatHasNotStarted_AndTellsTheRunningToStop()
     {
-        using var test = new TestSystem(threads: 1);
+        using var test = new TestSystem(1);
         using var started = new ManualResetEventSlim();
         var running = new Job(context =>
         {
             started.Set();
-            while (!context.CancellationToken.IsCancellationRequested) Thread.Sleep(1);
+            while (!context.CancellationToken.IsCancellationRequested)
+            {
+                Thread.Sleep(1);
+            }
         });
         var waiting = new Job(_ => { }) { Dependencies = [running.UID] };
 
@@ -312,7 +320,7 @@ public sealed class JobSystemTests
     [Fact]
     public void AThrowingHandlerOfEnded_IsReported_AndTheSystemGoesOn()
     {
-        using var test = new TestSystem(threads: 1);
+        using var test = new TestSystem(1);
         test.System.Ended += _ => throw new InvalidOperationException("handler");
         var job = new Job(_ => { });
 

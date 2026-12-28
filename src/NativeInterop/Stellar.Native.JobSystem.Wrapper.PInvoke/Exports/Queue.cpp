@@ -30,11 +30,12 @@ StellarResult STELLAR_CALL stellar_jobsystem_queue_take(
     return Guard([&]
     {
         // Only a job of this caller: its data means something to it alone
-        const Ptr<Contracts::Job::IJob> job = QueueOf(queue).TryDequeue([execute](Link<const Contracts::Job::IJob> candidate)
-        {
-            const auto* described = dynamic_cast<const Jobs::AbiJob*>(&candidate);
-            return described != nullptr && described->GetExecute() == execute;
-        });
+        const Ptr<Contracts::Job::IJob> job = QueueOf(queue).TryDequeue(
+            [execute](Link<const Contracts::Job::IJob> candidate)
+            {
+                const auto* described = dynamic_cast<const Jobs::AbiJob*>(&candidate);
+                return described != nullptr && described->GetExecute() == execute;
+            });
         if (!job) return Answer(taken, false);
 
         // Taken jobs are not told they ended: the job is freed here, its data is the caller's

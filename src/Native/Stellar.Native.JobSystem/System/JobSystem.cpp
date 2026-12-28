@@ -11,11 +11,11 @@
 
 namespace Stellar::Native::JobSystem::System
 {
-    JobSystem::JobSystem(Link<const JobSystemOptions> options) :
-        _planner(std::make_unique<Planning::Planner>(options)),
-        _queue(std::make_unique<Queue::JobQueue>(*_planner)),
-        _pool(std::make_unique<Threads::ThreadPool>(*_planner, *_queue)),
-        _scheduler(std::make_unique<Scheduler::JobScheduler>(*_planner, *_pool))
+    JobSystem::JobSystem(Link<const JobSystemOptions> options)
+        : _planner(std::make_unique<Planning::Planner>(options)),
+          _queue(std::make_unique<Queue::JobQueue>(*_planner)),
+          _pool(std::make_unique<Threads::ThreadPool>(*_planner, *_queue)),
+          _scheduler(std::make_unique<Scheduler::JobScheduler>(*_planner, *_pool))
     {
         _planner->SetScheduler(_scheduler.get());
     }

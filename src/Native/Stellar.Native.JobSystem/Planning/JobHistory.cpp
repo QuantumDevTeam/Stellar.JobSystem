@@ -8,7 +8,8 @@ namespace Stellar::Native::JobSystem::Planning
 {
     JobHistory::JobHistory(
         uint32_t limit
-    ) noexcept : _limit(limit) {}
+    ) noexcept
+        : _limit(limit) {}
 
     void JobHistory::Remember(Link<const Contracts::JobState> state)
     {

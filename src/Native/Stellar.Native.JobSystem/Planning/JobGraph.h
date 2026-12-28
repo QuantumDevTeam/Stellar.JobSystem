@@ -76,6 +76,10 @@ namespace Stellar::Native::JobSystem::Planning
         /// @brief Returns the job with this key that has not ended; null otherwise.
         [[nodiscard]] Ptr<const JobRecord> Find(Link<const StellarUid> key) const noexcept;
 
+        /// @brief Returns a ready job whose pieces bring the end of the job with this key closer: that job itself, or
+        /// one it waits for, however far. Null when there is none: the rest is running, or the job has ended.
+        [[nodiscard]] Ptr<JobRecord> FindWorkFor(Link<const StellarUid> key) const;
+
         /// @brief Returns the number of jobs that have not ended.
         [[nodiscard]] uint32_t GetPendingCount() const noexcept;
     };

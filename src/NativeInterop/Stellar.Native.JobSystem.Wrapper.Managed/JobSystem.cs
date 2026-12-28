@@ -45,8 +45,11 @@ public sealed unsafe class JobSystem
     /// </param>
     /// <param name="engine">The engine the jobs run in: the threads enter its <see cref="EngineScope"/>.</param>
     /// <param name="failures">Where failed and cancelled jobs are reported; a catcher of its own if <c>null</c>.</param>
+    /// <param name="deadline">The deadline of the jobs that name none (<see cref="JobDeadline.Default"/>).</param>
     /// <exception cref="NativeCoreException">The native part could not create it.</exception>
-    public JobSystem(int batch = 0, int history = 0, IEngineInstance? engine = null, IFailureSystem? failures = null)
+    public JobSystem(
+        int batch = 0, int history = 0, IEngineInstance? engine = null, IFailureSystem? failures = null,
+        JobDeadline deadline = JobDeadline.None)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(batch);
         ArgumentOutOfRangeException.ThrowIfNegative(history);
@@ -65,7 +68,7 @@ public sealed unsafe class JobSystem
         Exports.Check(Exports.stellar_jobsystem_get_pool(native, &pool));
 
         _failures = new JobFailures(this, failures);
-        _bridge = new JobBridge(engine, OnEnded);
+        _bridge = new JobBridge(engine, OnEnded, new JobDeadlines(deadline));
 
         Scheduler = new JobScheduler(_system, scheduler, _bridge);
         Queue = new JobQueue(_system, queue, _bridge);
@@ -121,8 +124,13 @@ public sealed unsafe class JobSystem
     {
         _failures.Report(state);
 
-        if (Ended is not { } ended) return;
+        if (Ended is not { } ended)
+        {
+            return;
+        }
+
         foreach (Action<JobState> handler in ended.GetInvocationList().Cast<Action<JobState>>())
+        {
             try
             {
                 handler(state);
@@ -131,6 +139,7 @@ public sealed unsafe class JobSystem
             {
                 _failures.ReportHandler(exception);
             }
+        }
     }
 
     /// <summary>
@@ -139,15 +148,9 @@ public sealed unsafe class JobSystem
     /// </summary>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
-
-        try
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
-            Scheduler.StopAndDrain();
-        }
-        catch (ObjectDisposedException)
-        {
-            // Bridge already disposed; nothing to cancel
+            return;
         }
 
         try
@@ -160,9 +163,9 @@ public sealed unsafe class JobSystem
         }
         catch (TimeoutException ex)
         {
-            // Workers didn't stop in time. Destroy the native part anyway to avoid a leak;
-            // stale pieces may leak native memory, but the process is shutting down.
+            // A thread is still inside Run: freeing the native part under it would crash, so it is left to the process.
             _failures.ReportHandler(ex);
+            return;
         }
 
         nint native = _system.Close();
@@ -170,7 +173,9 @@ public sealed unsafe class JobSystem
         {
             // The parts refuse calls from here on
             if (native != 0)
+            {
                 Exports.Check(Exports.stellar_jobsystem_destroy(native));
+            }
         }
         finally
         {

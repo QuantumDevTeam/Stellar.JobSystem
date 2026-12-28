@@ -8,12 +8,12 @@
 
 namespace Stellar::Native::JobSystem::Planning
 {
-    JobRecord::JobRecord(Link<Contracts::Job::IJob> job) noexcept :
-        Job(job),
-        Key(job.GetUid()),
-        Priority(job.GetPriority()),
-        Count(job.GetCount()),
-        Grain(job.GetGrain() == 0 ? 1 : job.GetGrain()) {}
+    JobRecord::JobRecord(Link<Contracts::Job::IJob> job) noexcept
+        : Job(job),
+          Key(job.GetUid()),
+          Priority(job.GetPriority()),
+          Count(job.GetCount()),
+          Grain(job.GetGrain() == 0 ? 1 : job.GetGrain()) {}
 
     bool JobRecord::HasKey() const noexcept
     {

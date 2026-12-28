@@ -36,7 +36,7 @@ public sealed class EntryPointTests
         JobSystemEntryPoint entryPoint = Make(("Threads", "3"));
         Run(entryPoint, _services).Should().Be(0);
 
-        var system = _services.Get<IJobSystem>();
+        IJobSystem system = _services.Get<IJobSystem>();
         system.Pool.ThreadCount.Should().Be(3);
         _services.Find<IJobScheduler>().Should()
             .BeNull("the scheduler is a part of the system, not a service of its own");

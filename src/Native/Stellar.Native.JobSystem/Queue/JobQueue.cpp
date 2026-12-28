@@ -10,7 +10,8 @@ namespace Stellar::Native::JobSystem::Queue
 {
     JobQueue::JobQueue(
         Link<Planning::Planner> planner
-    ) noexcept : _planner(planner) {}
+    ) noexcept
+        : _planner(planner) {}
 
     uint32_t JobQueue::GetJobCount() const noexcept
     {

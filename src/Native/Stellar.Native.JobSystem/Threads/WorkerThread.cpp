@@ -36,10 +36,10 @@ namespace Stellar::Native::JobSystem::Threads
         }
     }
 
-    WorkerThread::WorkerThread(Link<Planning::Planner> planner, uint32_t index) :
-        _index(index),
-        _planner(planner),
-        _state(std::make_shared<State>()) {}
+    WorkerThread::WorkerThread(Link<Planning::Planner> planner, uint32_t index)
+        : _index(index),
+          _planner(planner),
+          _state(std::make_shared<State>()) {}
 
     WorkerThread::~WorkerThread()
     {

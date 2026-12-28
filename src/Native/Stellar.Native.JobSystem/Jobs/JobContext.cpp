@@ -10,10 +10,11 @@ namespace Stellar::Native::JobSystem::Jobs
         Link<Contracts::Job::IJob> job,
         Ptr<Contracts::Scheduler::IJobScheduler> scheduler,
         Link<const std::atomic<uint64_t>> cancellations
-    ) noexcept : _job(job),
-                 _scheduler(scheduler),
-                 _cancellations(cancellations),
-                 _seen(cancellations.load(std::memory_order_acquire)) {}
+    ) noexcept
+        : _job(job),
+          _scheduler(scheduler),
+          _cancellations(cancellations),
+          _seen(cancellations.load(std::memory_order_acquire)) {}
 
     Link<Contracts::Job::IJob> JobContext::GetJob() const noexcept { return *_job; }
     Ptr<Contracts::Scheduler::IJobScheduler> JobContext::GetScheduler() const noexcept { return _scheduler; }

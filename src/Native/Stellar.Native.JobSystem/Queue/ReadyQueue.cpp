@@ -30,45 +30,55 @@ namespace Stellar::Native::JobSystem::Queue
         --_count;
     }
 
+    void ReadyQueue::Cut(
+        Link<Planning::JobRecord> record,
+        Link<std::vector<Piece>> pieces,
+        uint32_t batch,
+        uint32_t threads
+    )
+    {
+        threads = std::max<uint32_t>(1, threads);
+
+        // Every thread gets a share of a big job: a batch never takes more than its part of the pieces left
+        const uint32_t piecesLeft = (record.Count - record.NextPart + record.Grain - 1) / record.Grain;
+        const uint32_t share = std::max<uint32_t>(1, piecesLeft / threads);
+        uint32_t taken = 0;
+
+        while (taken < share && pieces.size() < batch && record.NextPart < record.Count)
+        {
+            const uint32_t begin = record.NextPart;
+            const uint32_t end = std::min(record.Count, begin + record.Grain);
+            record.NextPart = end;
+            pieces.push_back({
+                .Record = &record,
+                .Begin = begin,
+                .End = end,
+            });  // NOLINT(clang-diagnostic-missing-designated-field-initializers)
+            ++taken;
+        }
+        record.Status = Contracts::JobStatus::Running;
+
+        if (record.NextPart == record.Count) Remove(record);
+    }
+
     bool ReadyQueue::TakeBatch(Link<std::vector<Piece>> pieces, uint32_t batch, uint32_t threads)
     {
         pieces.clear();
-        threads = std::max<uint32_t>(1, threads);
+        if (_buckets.empty()) return false;
 
-        while (pieces.size() < batch && !_buckets.empty())
-        {
-            const auto bucket = _buckets.begin();
-            Planning::JobRecord& record = *bucket->second.front();
+        Cut(*_buckets.begin()->second.front(), pieces, batch, threads);
+        return !pieces.empty();
+    }
 
-            // Every thread gets a share of a big job: a batch never takes more than its part of the pieces left
-            const uint32_t piecesLeft = (record.Count - record.NextPart + record.Grain - 1) / record.Grain;
-            const uint32_t share = std::max<uint32_t>(1, piecesLeft / threads);
-            uint32_t taken = 0;
-
-            while (taken < share && pieces.size() < batch && record.NextPart < record.Count)
-            {
-                const uint32_t begin = record.NextPart;
-                const uint32_t end = std::min(record.Count, begin + record.Grain);
-                record.NextPart = end;
-                pieces.push_back({
-                    .Record = &record,
-                    .Begin = begin,
-                    .End = end,
-                });  // NOLINT(clang-diagnostic-missing-designated-field-initializers)
-                ++taken;
-            }
-            record.Status = Contracts::JobStatus::Running;
-
-            if (record.NextPart == record.Count)
-            {
-                bucket->second.pop_front();
-                if (bucket->second.empty()) _buckets.erase(bucket);
-                --_count;
-            }
-
-            // The rest of a big job is for the other threads
-            if (taken == share && record.NextPart < record.Count) break;
-        }
+    bool ReadyQueue::TakeBatchOf(
+        Link<Planning::JobRecord> record,
+        Link<std::vector<Piece>> pieces,
+        uint32_t batch,
+        uint32_t threads
+    )
+    {
+        pieces.clear();
+        Cut(record, pieces, batch, threads);
         return !pieces.empty();
     }
 

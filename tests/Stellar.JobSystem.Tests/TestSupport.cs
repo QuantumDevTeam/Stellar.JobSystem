@@ -44,9 +44,9 @@ internal sealed class TestSystem
 
     private readonly List<JobState> _ended = [];
 
-    public TestSystem(int threads = 0, IEngineInstance? engine = null)
+    public TestSystem(int threads = 0, IEngineInstance? engine = null, JobDeadline deadline = JobDeadline.None)
     {
-        System = new JobSystem(engine: engine);
+        System = new JobSystem(engine: engine, deadline: deadline);
         System.Ended += state =>
         {
             lock (_ended)
@@ -54,7 +54,10 @@ internal sealed class TestSystem
                 _ended.Add(state);
             }
         };
-        if (threads > 0) System.Pool.Start(threads);
+        if (threads > 0)
+        {
+            System.Pool.Start(threads);
+        }
     }
 
     public JobSystem System { get; }
@@ -75,7 +78,7 @@ internal sealed class TestSystem
         {
             lock (_ended)
             {
-                return _ended.ToArray();
+                return [.. _ended];
             }
         }
     }

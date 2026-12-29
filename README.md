@@ -40,7 +40,7 @@ Schedule(job) ──► planner ──(dependencies completed)──► ready qu
 - One kind of job: every `IJob` is a range of parts (`Count`, `Grain`); `Job` has one part, `ParallelForJob` many, run
   on several threads in pieces of `Grain`.
 - A thread that waits (`WaitForCompletion`, `WaitFor`) runs jobs meanwhile, so waiting inside a job never blocks.
-  `WaitForOnly` helps with one job only; `Deadline` of a job makes the frame wait for it before a phase.
+  `WaitForOnly` helps with one job only; `Deadline` of a job makes the frame wait for it before a stage.
 - A job ends `Completed`, `Failed` or `Cancelled`. A cancelled one tells why (`JobCancelReasons` flags) and because of
   which
   job (`Cause`): C depends on B, B on A, A failed → C is `DependencyCancelled | DependencyFailed`, cause A.

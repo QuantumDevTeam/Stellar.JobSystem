@@ -16,18 +16,18 @@ internal sealed class JobDeadlines(JobDeadline fallback)
     // Read without the lock: most frames and most jobs have nothing here
     private volatile int _count;
 
-    private static JobDeadline Of(FramePhase phase)
+    private static JobDeadline Of(PipelineStage stage)
     {
-        return phase switch
+        return stage switch
         {
-            FramePhase.PreUpdate => JobDeadline.PreUpdate,
-            FramePhase.FixedUpdate => JobDeadline.FixedUpdate,
-            FramePhase.Update => JobDeadline.Update,
-            FramePhase.PostUpdate => JobDeadline.PostUpdate,
-            FramePhase.PreRender => JobDeadline.PreRender,
-            FramePhase.Render => JobDeadline.Render,
-            FramePhase.PostRender => JobDeadline.PostRender,
-            _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, "Not a phase of a frame")
+            PipelineStage.PreUpdate => JobDeadline.PreUpdate,
+            PipelineStage.FixedUpdate => JobDeadline.FixedUpdate,
+            PipelineStage.Update => JobDeadline.Update,
+            PipelineStage.PostUpdate => JobDeadline.PostUpdate,
+            PipelineStage.PreRender => JobDeadline.PreRender,
+            PipelineStage.Render => JobDeadline.Render,
+            PipelineStage.PostRender => JobDeadline.PostRender,
+            _ => throw new ArgumentOutOfRangeException(nameof(stage), stage, "Not a stage of a pipeline")
         };
     }
 
@@ -73,9 +73,9 @@ internal sealed class JobDeadlines(JobDeadline fallback)
     }
 
     /// <summary>
-    /// Finds a job that must have ended before a phase.
+    /// Finds a job that must have ended before a stage.
     /// </summary>
-    public bool TryFind(FramePhase phase, out Identifier job)
+    public bool TryFind(PipelineStage stage, out Identifier job)
     {
         job = default;
         if (_count == 0)
@@ -83,7 +83,7 @@ internal sealed class JobDeadlines(JobDeadline fallback)
             return false;
         }
 
-        JobDeadline before = Of(phase);
+        JobDeadline before = Of(stage);
         lock (_gate)
         {
             foreach ((Identifier id, JobDeadline deadline) in _jobs)

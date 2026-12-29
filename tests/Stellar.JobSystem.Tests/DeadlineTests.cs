@@ -17,7 +17,7 @@ public sealed class DeadlineTests
     }
 
     [Fact]
-    public void APhase_WaitsForTheJobsOfItsDeadline_AndForNoOthers()
+    public void AStage_WaitsForTheJobsOfItsDeadline_AndForNoOthers()
     {
         using var test = new TestSystem();
         test.Scheduler.Schedule([
@@ -25,32 +25,32 @@ public sealed class DeadlineTests
             Named("animation", JobDeadline.Render), Named("physics", JobDeadline.Update)
         ]);
 
-        test.Scheduler.WaitForDeadline(FramePhase.PreUpdate, TestSystem.Timeout).Should().BeTrue();
+        test.Scheduler.WaitForDeadline(PipelineStage.PreUpdate, TestSystem.Timeout).Should().BeTrue();
         _ran.Should().BeEmpty();
 
-        test.Scheduler.WaitForDeadline(FramePhase.Update, TestSystem.Timeout).Should().BeTrue();
+        test.Scheduler.WaitForDeadline(PipelineStage.Update, TestSystem.Timeout).Should().BeTrue();
         _ran.Should().Equal("physics");
 
-        test.Scheduler.WaitForDeadline(FramePhase.Render, TestSystem.Timeout).Should().BeTrue();
+        test.Scheduler.WaitForDeadline(PipelineStage.Render, TestSystem.Timeout).Should().BeTrue();
         _ran.Should().Equal("physics", "animation");
     }
 
     [Theory]
-    [InlineData(FramePhase.PreUpdate)]
-    [InlineData(FramePhase.FixedUpdate)]
-    [InlineData(FramePhase.Update)]
-    [InlineData(FramePhase.PostUpdate)]
-    [InlineData(FramePhase.PreRender)]
-    [InlineData(FramePhase.Render)]
-    [InlineData(FramePhase.PostRender)]
-    public void NextPhase_IsWhateverPhaseComes_AndEveryPhaseHasItsDeadline(FramePhase phase)
+    [InlineData(PipelineStage.PreUpdate)]
+    [InlineData(PipelineStage.FixedUpdate)]
+    [InlineData(PipelineStage.Update)]
+    [InlineData(PipelineStage.PostUpdate)]
+    [InlineData(PipelineStage.PreRender)]
+    [InlineData(PipelineStage.Render)]
+    [InlineData(PipelineStage.PostRender)]
+    public void NextPhase_IsWhateverStageComes_AndEveryStageHasItsDeadline(PipelineStage stage)
     {
         using var test = new TestSystem();
         test.Scheduler.Schedule([
-            Named("next", JobDeadline.NextPhase), Named("own", Enum.Parse<JobDeadline>($"{phase}"))
+            Named("next", JobDeadline.NextPhase), Named("own", Enum.Parse<JobDeadline>($"{stage}"))
         ]);
 
-        test.Scheduler.WaitForDeadline(phase, TestSystem.Timeout).Should().BeTrue();
+        test.Scheduler.WaitForDeadline(stage, TestSystem.Timeout).Should().BeTrue();
 
         _ran.Should().BeEquivalentTo("next", "own");
     }
@@ -62,7 +62,7 @@ public sealed class DeadlineTests
         test.Scheduler.Schedule(
             [Named("silent"), Named("loading", JobDeadline.None), Named("late", JobDeadline.Render)]);
 
-        test.Scheduler.WaitForDeadline(FramePhase.Update, TestSystem.Timeout).Should().BeTrue();
+        test.Scheduler.WaitForDeadline(PipelineStage.Update, TestSystem.Timeout).Should().BeTrue();
 
         _ran.Should().Equal("silent");
     }
@@ -74,7 +74,7 @@ public sealed class DeadlineTests
         Job root = Named("root");
         test.Scheduler.Schedule([root, Named("end", JobDeadline.Render, root.UID)]);
 
-        test.Scheduler.WaitForDeadline(FramePhase.Render, TestSystem.Timeout).Should().BeTrue();
+        test.Scheduler.WaitForDeadline(PipelineStage.Render, TestSystem.Timeout).Should().BeTrue();
 
         _ran.Should().Equal("root", "end");
     }
@@ -93,9 +93,9 @@ public sealed class DeadlineTests
         test.System.Pool.Start(1);
         started.Wait(TimeSpan.FromSeconds(TestSystem.Timeout)).Should().BeTrue();
 
-        test.Scheduler.WaitForDeadline(FramePhase.Render, 0.05).Should().BeFalse();
+        test.Scheduler.WaitForDeadline(PipelineStage.Render, 0.05).Should().BeFalse();
         release.Set();
-        test.Scheduler.WaitForDeadline(FramePhase.Render, TestSystem.Timeout).Should().BeTrue();
+        test.Scheduler.WaitForDeadline(PipelineStage.Render, TestSystem.Timeout).Should().BeTrue();
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class DeadlineTests
         var same = new Job(_ => { }) { UID = twice.UID, Deadline = JobDeadline.Render };
         test.Scheduler.Invoking(it => it.Schedule(same)).Should().Throw<InvalidOperationException>();
 
-        test.Scheduler.WaitForDeadline(FramePhase.Render, 0).Should().BeTrue();
+        test.Scheduler.WaitForDeadline(PipelineStage.Render, 0).Should().BeTrue();
         _ran.Should().BeEmpty();
     }
 }

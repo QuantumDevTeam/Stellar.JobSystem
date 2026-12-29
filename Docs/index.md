@@ -43,16 +43,16 @@ scheduler.WaitFor(bake.UID);
 ## Jobs and frames
 
 A frame does not know about jobs unless they have a deadline: by when the frame needs them. The primary loop waits for
-them right before that phase, and helps with them as `WaitForOnly` does.
+them right before that stage, and helps with them as `WaitForOnly` does.
 
 ```csharp
 new ParallelForJob(count, Animate) { Deadline = JobDeadline.Render };  // before Render of this frame
-new Job(_ => Sort()) { Deadline = JobDeadline.NextPhase };             // before whatever phase comes next
+new Job(_ => Sort()) { Deadline = JobDeadline.NextPhase };             // before whatever stage comes next
 new Job(_ => LoadLevel()) { Deadline = JobDeadline.None };             // no frame waits: it may take seconds
 ```
 
 A job that names none has the deadline of the setting `Deadline`: `None`, unless the game changes it. With `NextPhase`
-every job is over before the next phase, and the long ones must say `None` themselves.
+every job is over before the next stage, and the long ones must say `None` themselves.
 
 - A deadline that has passed when the job is given is the one of the next frame.
 - A job with a deadline must not wait for the main thread (`IMainThreadDispatcher.InvokeAsync(...).Wait()`), nor may

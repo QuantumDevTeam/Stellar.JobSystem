@@ -144,11 +144,11 @@ public sealed unsafe class JobScheduler
     /// A job given meanwhile with the same deadline is waited for too: a job that keeps giving itself again would hold
     /// the frame for ever, and needs <see cref="JobDeadline.None"/>.
     /// </remarks>
-    public bool WaitForDeadline(FramePhase phase, double maxTime = double.PositiveInfinity)
+    public bool WaitForDeadline(PipelineStage stage, double maxTime = double.PositiveInfinity)
     {
         long start = Stopwatch.GetTimestamp();
 
-        while (_bridge.Deadlines.TryFind(phase, out Identifier job))
+        while (_bridge.Deadlines.TryFind(stage, out Identifier job))
         {
             double left = maxTime - Stopwatch.GetElapsedTime(start).TotalSeconds;
             if (!WaitForOnly(job, Math.Max(0, left)))

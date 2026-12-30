@@ -37,27 +37,24 @@ scheduler.WaitFor(bake.UID);
   hold it. A handler must not wait for the job it is told about, nor for one cancelled because of it.
 - A job costs a few microseconds by itself, more with more threads. Give many small things as one `ParallelForJob`: a
   thousand tiny ones took 18-69 us that way, and 2-10 ms as a thousand of `Job`.
-- A job may have a deadline, and the frame waits for it by itself: see [below](#jobs-and-frames).
+- A stage of a frame can wait for a job: see [below](#jobs-and-frames).
 - C++ jobs share the same threads and wait for C# ones: the native part implements the job contracts of the Kernel.
 
 ## Jobs and frames
 
-A frame does not know about jobs unless they have a deadline: by when the frame needs them. The primary loop waits for
-them right before that phase, and helps with them as `WaitForOnly` does.
+A job knows nothing about frames. A stage of a pipeline waits for the jobs it is given, for one time:
 
 ```csharp
-new ParallelForJob(count, Animate) { Deadline = JobDeadline.Render };  // before Render of this frame
-new Job(_ => Sort()) { Deadline = JobDeadline.NextPhase };             // before whatever phase comes next
-new Job(_ => LoadLevel()) { Deadline = JobDeadline.None };             // no frame waits: it may take seconds
+scheduler.Schedule(animate);
+pipeline.Render.WaitFor(animate);                         // before the next Render
+pipeline.Next.WaitFor(sort);                              // before whatever stage comes next
+pipeline.Between(pipeline.Update, pipeline.Render, cull); // given after Update, over before Render
 ```
 
-A job that names none has the deadline of the setting `Deadline`: `None`, unless the game changes it. With `NextPhase`
-every job is over before the next phase, and the long ones must say `None` themselves.
+A job no stage was given is waited for by no frame: it may take seconds.
 
-- A deadline that has passed when the job is given is the one of the next frame.
-- A job with a deadline must not wait for the main thread (`IMainThreadDispatcher.InvokeAsync(...).Wait()`), nor may
-  the handlers of its end: the main thread is waiting for them. `Post` is fine.
-- Only the primary loop keeps deadlines. Jobs of C++ have none.
+- The thread of the loop helps with the job as `WaitForOnly` does, then does its other work until the job has ended.
+- A `ParallelForJob` is a job like any other: a `Job` may depend on it, and it on a `Job` (`Dependencies`).
 
 ## Settings
 
@@ -70,7 +67,6 @@ default.
 |---|---|---|
 | `Threads` | one per core, less the main thread | The worker threads |
 | `Batch` | `8` | The pieces a thread takes from the queue at once |
-| `Deadline` | `None` | By when a frame needs the jobs that do not say it themselves ([above](#jobs-and-frames)) |
 | `History` | `4096` | The ended jobs remembered for jobs that depend on them later |
 
 ## Working on it

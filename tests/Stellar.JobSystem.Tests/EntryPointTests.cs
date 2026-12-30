@@ -38,7 +38,9 @@ public sealed class EntryPointTests
 
         IJobSystem system = _services.Get<IJobSystem>();
         system.Pool.ThreadCount.Should().Be(3);
-        _services.Find<IJobScheduler>().Should()
+        _services
+            .Find<IJobScheduler>()
+            .Should()
             .BeNull("the scheduler is a part of the system, not a service of its own");
 
         bool ran = false;

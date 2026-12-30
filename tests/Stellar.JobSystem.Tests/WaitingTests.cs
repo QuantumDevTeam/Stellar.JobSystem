@@ -32,6 +32,21 @@ public sealed class WaitingTests
         }) { Dependencies = dependencies };
     }
 
+    [Fact]
+    public void AWaitOfNoTime_RunsWhatIsReady_WithoutAnyThreads()
+    {
+        using var test = new TestSystem();
+        int parts = 0;
+        var first = new ParallelForJob(100, (_, _) => parts++) { Grain = 10 };
+        var second = new Job(_ => parts++) { Dependencies = [first.UID] };
+        test.Scheduler.Schedule(first);
+        test.Scheduler.Schedule(second);
+
+        test.Scheduler.WaitForOnly(second.UID, 0).Should().BeTrue();
+
+        parts.Should().Be(101);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -206,7 +221,7 @@ public sealed class WaitingTests
         {
             using var ran = new ManualResetEventSlim();
             test.System.Pool.Start(ThreadCount);
-            Task stop = Task.Run(() => test.System.Pool.Stop());
+            var stop = Task.Run(() => test.System.Pool.Stop());
             test.Scheduler.Schedule(new Job(_ => ran.Set()));
 
             ran.Wait(Timeout).Should().BeTrue("a thread that leaves must not take the wake-up with it");

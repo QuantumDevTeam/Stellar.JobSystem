@@ -18,7 +18,10 @@ public sealed class JobSystemSettingsTests
         settings.History.Should().Be(0u);
         settings.Problems.Should().ContainSingle(problem => problem.StartsWith("History"));
 
-        OptionReader.Read<JobSystemSettings>(new RuntimeConfiguration()).Threads
-            .Should().Be((uint)JobSystem.DefaultThreadCount);
+        OptionReader
+            .Read<JobSystemSettings>(new RuntimeConfiguration())
+            .Threads
+            .Should()
+            .Be((uint)JobSystem.DefaultThreadCount);
     }
 }

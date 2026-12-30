@@ -29,7 +29,11 @@ public sealed unsafe class JobScheduler
 
     private readonly SystemHandle _system;
     private readonly nint _handle;
+
     private readonly JobBridge _bridge;
+
+    // Made once: it is given with every job
+    private readonly JobBridge.Submitter _schedule;
     private int _runners;
 
     internal JobScheduler(SystemHandle system, nint handle, JobBridge bridge)
@@ -37,6 +41,7 @@ public sealed unsafe class JobScheduler
         _system = system;
         _handle = handle;
         _bridge = bridge;
+        _schedule = desc => Exports.stellar_jobsystem_scheduler_schedule(Handle, desc);
     }
 
     private nint Handle => _system.Of(_handle);
@@ -56,8 +61,7 @@ public sealed unsafe class JobScheduler
     {
         ArgumentNullException.ThrowIfNull(job);
         // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
-        _bridge.Give(job, job.Dependencies?.ToArray() ?? [],
-            desc => Exports.stellar_jobsystem_scheduler_schedule(Handle, desc));
+        _bridge.Give(job, job.Dependencies is { Count: > 0 } dependencies ? [.. dependencies] : [], _schedule);
     }
 
     /// <inheritdoc />
@@ -137,30 +141,6 @@ public sealed unsafe class JobScheduler
     {
         int done;
         return Exports.Ask(Exports.stellar_jobsystem_scheduler_wait_for_only(Handle, &job, maxTime, &done), done);
-    }
-
-    /// <inheritdoc />
-    /// <remarks>
-    /// A job given meanwhile with the same deadline is waited for too: a job that keeps giving itself again would hold
-    /// the frame for ever, and needs <see cref="JobDeadline.None"/>.
-    /// </remarks>
-    public bool WaitForDeadline(FramePhase phase, double maxTime = double.PositiveInfinity)
-    {
-        long start = Stopwatch.GetTimestamp();
-
-        while (_bridge.Deadlines.TryFind(phase, out Identifier job))
-        {
-            double left = maxTime - Stopwatch.GetElapsedTime(start).TotalSeconds;
-            if (!WaitForOnly(job, Math.Max(0, left)))
-            {
-                return false;
-            }
-
-            // Forgotten when it ended already; a second time costs nothing and never loops
-            _bridge.Deadlines.Remove(job);
-        }
-
-        return true;
     }
 
     /// <inheritdoc />

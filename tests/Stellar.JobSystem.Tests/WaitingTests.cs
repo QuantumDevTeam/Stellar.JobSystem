@@ -221,7 +221,7 @@ public sealed class WaitingTests
         {
             using var ran = new ManualResetEventSlim();
             test.System.Pool.Start(ThreadCount);
-            Task stop = Task.Run(() => test.System.Pool.Stop());
+            var stop = Task.Run(() => test.System.Pool.Stop());
             test.Scheduler.Schedule(new Job(_ => ran.Set()));
 
             ran.Wait(Timeout).Should().BeTrue("a thread that leaves must not take the wake-up with it");

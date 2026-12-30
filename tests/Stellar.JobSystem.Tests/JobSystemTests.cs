@@ -162,8 +162,11 @@ public sealed class JobSystemTests
         third.Describe().Should().Contain(a.UID.ToString());
 
         test.Ended(free).Status.Should().Be(JobStatus.Completed, "a failure does not stop the system");
-        test.Scheduler.GetState(c.UID).Should().Be(new JobState(c.UID, JobStatus.Cancelled,
-            JobCancelReasons.DependencyCancelled | JobCancelReasons.DependencyFailed, a.UID));
+        test
+            .Scheduler.GetState(c.UID)
+            .Should()
+            .Be(new JobState(c.UID, JobStatus.Cancelled,
+                JobCancelReasons.DependencyCancelled | JobCancelReasons.DependencyFailed, a.UID));
     }
 
     [Fact]
@@ -311,8 +314,11 @@ public sealed class JobSystemTests
 
         test.Dispose();
 
-        test.AllEnded.Should().HaveCount(2).And.OnlyContain(state =>
-            state.Status == JobStatus.Cancelled && state.CancelReasons.HasFlag(JobCancelReasons.Reset));
+        test
+            .AllEnded.Should()
+            .HaveCount(2)
+            .And.OnlyContain(state =>
+                state.Status == JobStatus.Cancelled && state.CancelReasons.HasFlag(JobCancelReasons.Reset));
         test.Scheduler.Invoking(scheduler => scheduler.Schedule(a)).Should().Throw<ObjectDisposedException>();
         test.Invoking(it => it.Dispose()).Should().NotThrow();
     }

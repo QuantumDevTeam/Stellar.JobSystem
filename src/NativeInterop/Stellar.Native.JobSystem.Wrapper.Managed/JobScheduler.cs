@@ -29,7 +29,9 @@ public sealed unsafe class JobScheduler
 
     private readonly SystemHandle _system;
     private readonly nint _handle;
+
     private readonly JobBridge _bridge;
+
     // Made once: it is given with every job
     private readonly JobBridge.Submitter _schedule;
     private int _runners;

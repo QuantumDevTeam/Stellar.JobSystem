@@ -46,8 +46,7 @@ public sealed unsafe class JobSystem
     /// <param name="engine">The engine the jobs run in: the threads enter its <see cref="EngineScope"/>.</param>
     /// <param name="failures">Where failed and cancelled jobs are reported; a catcher of its own if <c>null</c>.</param>
     /// <exception cref="NativeCoreException">The native part could not create it.</exception>
-    public JobSystem(
-        int batch = 0, int history = 0, IEngineInstance? engine = null, IFailureSystem? failures = null)
+    public JobSystem(int batch = 0, int history = 0, IEngineInstance? engine = null, IFailureSystem? failures = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(batch);
         ArgumentOutOfRangeException.ThrowIfNegative(history);

@@ -30,9 +30,6 @@ public sealed class Job(Action<IJobContext> action)
     public IReadOnlyList<Identifier> Dependencies { get; init; } = [];
 
     /// <inheritdoc />
-    public JobDeadline Deadline { get; init; }
-
-    /// <inheritdoc />
     /// <remarks>Always 1.</remarks>
     public int Count => 1;
 

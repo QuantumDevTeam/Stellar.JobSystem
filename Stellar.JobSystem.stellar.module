@@ -1,7 +1,7 @@
 {
   "$schema": "https://quantumdevteam.github.io/StellarEngine-Core/schemas/stellar.module.schema.json",
   "Id": "Stellar.JobSystem",
-  "Version": "0.11.1",
+  "Version": "0.12.0",
   "Level": "CoreModule",
   "Description": "job system of the engine: a pool of worker threads, a ready queue and a planner of dependencies",
   "Dependencies": [],

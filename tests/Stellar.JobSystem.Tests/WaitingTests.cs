@@ -32,6 +32,21 @@ public sealed class WaitingTests
         }) { Dependencies = dependencies };
     }
 
+    [Fact]
+    public void AWaitOfNoTime_RunsWhatIsReady_WithoutAnyThreads()
+    {
+        using var test = new TestSystem();
+        int parts = 0;
+        var first = new ParallelForJob(100, (_, _) => parts++) { Grain = 10 };
+        var second = new Job(_ => parts++) { Dependencies = [first.UID] };
+        test.Scheduler.Schedule(first);
+        test.Scheduler.Schedule(second);
+
+        test.Scheduler.WaitForOnly(second.UID, 0).Should().BeTrue();
+
+        parts.Should().Be(101);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

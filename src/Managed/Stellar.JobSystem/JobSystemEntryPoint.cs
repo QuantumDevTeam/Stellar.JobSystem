@@ -29,7 +29,7 @@ public sealed class JobSystemEntryPoint(RuntimeConfiguration configuration)
 
         JobSystemSettings settings = OptionReader.Read<JobSystemSettings>(RuntimeConfiguration);
         _system = new JobSystem((int)settings.Batch, (int)settings.History, engine,
-            context.Failures, settings.Deadline);
+            context.Failures);
         _system.Pool.Start((int)settings.Threads);
         _services = services;
 

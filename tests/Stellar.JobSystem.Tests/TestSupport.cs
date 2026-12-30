@@ -44,9 +44,9 @@ internal sealed class TestSystem
 
     private readonly List<JobState> _ended = [];
 
-    public TestSystem(int threads = 0, IEngineInstance? engine = null, JobDeadline deadline = JobDeadline.None)
+    public TestSystem(int threads = 0, IEngineInstance? engine = null)
     {
-        System = new JobSystem(engine: engine, deadline: deadline);
+        System = new JobSystem(engine: engine);
         System.Ended += state =>
         {
             lock (_ended)
